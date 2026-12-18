@@ -127,6 +127,7 @@ function paint() {
 }
 function render(reset = false, target) {
   if(db.view==="revision")db.view="notes";
+  if (db.page !== 4) closeReadingMap();
   modal.close();
   $("header").innerHTML =
     '<div class="top"><button class="brand" data-action="nav:0"><b>' +
@@ -1411,6 +1412,23 @@ document.addEventListener("change", async (e) => {
   }
 });
 document.addEventListener("keydown", (e) => {
+  if (db.page === 4 && !modal.open && !e.metaKey && !e.ctrlKey && !e.altKey &&
+      !e.shiftKey && !e.target.closest("input,textarea,select,[contenteditable]")) {
+    const immersive = document.body.classList.contains("mapReading");
+    const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (step) {
+      e.preventDefault();
+      const next = chartCodes[chartCodes.indexOf(activeChart()) + step];
+      if (next && !e.repeat) run("map:" + next);
+      return;
+    }
+    if (immersive && e.key === "Escape") {
+      e.preventDefault();
+      closeReadingMap();
+      return;
+    }
+    if (immersive) return;
+  }
   if (
     modal.open ||
     e.metaKey ||

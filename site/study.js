@@ -692,6 +692,8 @@ function diagram() {
       .join("") +
     "</div>" +
     '<div class="chartTools">' +
+    btn("immerse", "全屏阅读", "primary enterMap") +
+    '<strong class="mapHeading">' + esc(chartTitle(code)) + '</strong>' +
     btn("unfold", "全部展开") +
     btn("fold", "全部收起") +
     btn("scale:out", "−", "mag") +
@@ -699,6 +701,7 @@ function diagram() {
     btn("scale:in", "＋", "mag") +
     btn("scale:fit", "全图") +
     btn("scale:reset", "复位") +
+    btn("leaveMap", "退出全屏", "primary leaveMap") +
     "</div>" +
     '<div class="panes" tabindex="0" aria-label="导图画布，可滑动或拖动"><div class="arbor"><div class="stem">' +
     (code === "41" ? '<small class="mapDate">1956-1976</small>' : "") +
@@ -714,6 +717,7 @@ function diagram() {
     (i + 1) +
     " / " +
     chartCodes.length +
+    '<small class="mapKeys">　← → 切换导图　Esc 退出</small>' +
     "</span>" +
     (i < chartCodes.length - 1
       ? btn("map:" + chartCodes[i + 1], "下一图", "", "next")
@@ -727,7 +731,29 @@ function centerTree() {
   const panel = $(".panes");
   panel.scrollTo(0, (panel.scrollHeight - panel.clientHeight) / 2);
 }
+function fitReadingMap() {
+  if (!document.body.classList.contains("mapReading")) return;
+  studyAction("scale", "fit");
+  $(".panes").focus({ preventScroll: true });
+}
+function closeReadingMap() {
+  if (!document.body.classList.contains("mapReading")) return;
+  document.body.classList.remove("mapReading");
+  if (document.fullscreenElement === main) document.exitFullscreen().catch(() => {});
+  if (db.page === 4) {
+    studyAction("scale", "reset");
+    $(".enterMap").focus({ preventScroll: true });
+    $(".chartTools").scrollIntoView({ block: "start" });
+  }
+}
+document.addEventListener("fullscreenchange", () => {
+  if (document.fullscreenElement === main) fitReadingMap();
+  else closeReadingMap();
+});
+window.addEventListener("resize", fitReadingMap);
+
 function showActiveChart() {
+  fitReadingMap();
   centerTree();
   for (const el of document.querySelectorAll(
     ".mapTabs .active,.chartSteps .active",
@@ -741,6 +767,16 @@ function setBranch(b, open) {
 }
 function studyAction(a, x) {
   switch (a) {
+    case "immerse":
+      document.body.classList.add("mapReading");
+      fitReadingMap();
+      // The viewport layout also works where native fullscreen is unavailable.
+      if (document.fullscreenEnabled && !document.fullscreenElement)
+        main.requestFullscreen().catch(() => {});
+      return true;
+    case "leaveMap":
+      closeReadingMap();
+      return true;
     case "map":
       db.chart = x;
       db.page = 4;
@@ -781,8 +817,8 @@ function studyAction(a, x) {
       const yCenter = panel.scrollTop + panel.clientHeight / 2;
       let z;
       if (x === "fit") {
-        z = Math.floor(100 * Math.min(1, panel.clientWidth / board.offsetWidth,
-          innerHeight * 0.68 / board.offsetHeight));
+        z = Math.floor(100 * Math.min(1, (panel.clientWidth - 12) / board.offsetWidth,
+          (panel.clientHeight - 16) / board.offsetHeight));
       } else if (x === "reset") {
         z = 100;
       } else {
