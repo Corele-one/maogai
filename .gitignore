@@ -1,0 +1,7 @@
+# This repository publishes only the static website.
+/*
+!.gitignore
+!.github/
+!.github/**
+!site/
+!site/**
