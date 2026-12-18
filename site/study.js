@@ -41,8 +41,45 @@ const chartTitle = (code) => names[+code[0]] + " · 图 " + code[1];
 function activeChart() {
   return chartCodes.includes(db.chart) ? db.chart : chartCodes[0];
 }
+// Half-open lecture ranges for topics sharing a card, in map order.
+const chartRanges = {
+  11: [[0,2],[2],[0,3],[3,9],[9]],
+  21: [[0,5],[5],[4,6],null,[0,1]],
+  22: [[1,3],[3],[0,1],[1,2],[0,2]],
+  23: [[2,3],[3],[0,4],[4,5]],
+  24: [[5],null,null,null,[0,1]],
+  25: [[1,2],[2,3],[3],[0,4],[2],[0,2]],
+  26: [[2,4],[4],[4,6],[6]],
+  31: [null,null,null,null,[0,7],[7],[0,2]],
+  32: [[0,3],[3],[1]],
+  41: [null,null,null,[0,1]],
+  42: [[1,6],null,[6]],
+  43: [[0,3],null,[3]],
+  61: [null,null,null,[3]],
+  62: [[0,1],null,[0,2],[1]],
+  63: [[0,7],[7],[2]],
+  64: [[0,3],[3],[0,1],[1,3],[3]],
+  65: [[0,1],null,[1],[0,3]],
+  71: [[0,1],[1],null,null,null,[0,1]],
+  72: [[1]],
+  81: [[0,3],[3]],
+};
+function teacherMap(code, rows) {
+  const files = DATA.originals["m" + code];
+  return '<div class="chartTools"><strong>老师原图</strong>' +
+    (files.length > 1 ? btn("variant:0","思维导图","active") + btn("variant:1","知识结构图") : "") +
+    btn("magnify:out","缩小") + btn("magnify:reset","适宽") + btn("magnify:in","放大") +
+    '</div><div class="sourceBoard" tabindex="0" aria-label="老师原图，可拖动">' +
+    files.map((file,i) => {
+      const src = window.offlinePages ? "data:image/png;base64," + window.offlinePages[file] : "originals/" + file + ".png";
+      return '<img draggable="false" alt="' + esc(maps[code][i]) + '" src="' + src + '"' + (i ? " hidden" : "") + ">";
+    }).join("") +
+    '</div><div class="chartTools"><strong>分支精读</strong>' +
+    rows.map((row,i) => btn("locate:"+i,esc(row[2]))).join("") + "</div>";
+}
 function chartTopic(code, i) {
   const [group, key, label, leaves] = DATA.mindtree[code][i];
+  const details = C[key].lecture.slice(...(chartRanges[code]?.[i] || []));
   return (
     '<div class="twig"><button type="button" class="joint topic" data-action="bloom:' +
     i +
@@ -51,6 +88,8 @@ function chartTopic(code, i) {
     "</button>" +
     '<div class="tips" hidden>' +
     leaves.map((t) => '<div class="tip">' + esc(t) + "</div>").join("") +
+    details.filter(t => !leaves.includes(t)).map((t,n) =>
+      '<div class="tip expandedNote">' + (n ? "" : "<small>讲义补充</small>") + esc(t) + "</div>").join("") +
     btn("leaf:" + i, "完整知识点", "leafGo", "book") +
     "</div></div>"
   );
@@ -114,6 +153,7 @@ function diagram() {
       )
       .join("") +
     "</div>" +
+    teacherMap(code, rows) +
     '<div class="chartTools">' +
     btn("unfold", "全部展开") +
     btn("fold", "收起细节") +
@@ -152,7 +192,7 @@ function diagram() {
       ? btn("map:" + chartCodes[i + 1], "下一图", "", "next")
       : "<span></span>") +
     "</div>" +
-    '<p class="dim">点击分支展开或收起，末端可查完整讲义。按老师原图重排，第四章同序图合并，第五章未提供专图。</p></section>'
+    '<p class="dim">点击分支展开或收起，末端可查完整讲义。按老师原图重排，第四章可切换两版原图，第五章未提供专图。</p></section>'
   );
 }
 function showActiveChart() {
@@ -173,6 +213,37 @@ function studyAction(a, x) {
       db.page = 4;
       render(true);
       return true;
+    case "variant": {
+      const board = $(".sourceBoard");
+      [...board.children].forEach((img,i) => img.hidden = i !== +x);
+      document.querySelectorAll('[data-action^="variant:"]').forEach((b,i) =>
+        b.classList.toggle("active",i === +x));
+      board.scrollTo(0,0);
+      return true;
+    }
+    case "magnify": {
+      const board = $(".sourceBoard");
+      const old = Number(board.dataset.zoom || 1);
+      const z = x === "reset" ? 1 : Math.min(6, Math.max(1, old + (x === "in" ? .5 : -.5)));
+      board.dataset.zoom = z;
+      const left = board.scrollLeft + board.clientWidth / 2;
+      const top = board.scrollTop + board.clientHeight / 2;
+      board.style.setProperty("--imageWidth", z * 100 + "%");
+      if (z === 1) board.scrollTo(0,0);
+      else board.scrollTo(left*z/old-board.clientWidth/2,top*z/old-board.clientHeight/2);
+      return true;
+    }
+    case "locate": {
+      const b = document.querySelector('[data-action="bloom:' + x + '"]');
+      setBranch(b.closest(".limb").querySelector(".joint"),true);
+      setBranch(b,true);
+      const panel = $(".panes"), box = panel.getBoundingClientRect();
+      const rect = b.nextElementSibling.getBoundingClientRect();
+      panel.scrollBy(rect.right-box.right+14,rect.top-box.top-12);
+      panel.scrollIntoView({block:"center"});
+      b.focus({preventScroll:true});
+      return true;
+    }
     case "limb":
     case "bloom": {
       const b = document.querySelector('[data-action="' + a + ":" + x + '"]');
@@ -229,12 +300,12 @@ function studyAction(a, x) {
 }
 let dragging = null;
 document.addEventListener("pointerdown", (e) => {
-  const node = e.target.closest(".panes");
+  const node = e.target.closest(".panes,.sourceBoard");
   if (
     !node ||
     e.pointerType !== "mouse" ||
     e.button !== 0 ||
-    e.target.closest("button")
+    e.target.closest("button,.expandedNote")
   )
     return;
   dragging = {

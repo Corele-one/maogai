@@ -1451,3 +1451,29 @@ dialog:has(.novelReview .studyTable) {width:min(940px,94vw)}
 
 .binding .editorNote {margin:22px 2px 0;color:#62645b;font:15px/1.9 var(--serif);text-wrap:pretty}
 .binding .editorNote strong {color:#294744;letter-spacing:.08em}
+
+.sourceBoard {
+  overflow: auto;
+  max-height: 74vh;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  cursor: grab;
+  user-select: none;
+}
+.sourceBoard:active { cursor: grabbing; }
+.sourceBoard img:not([hidden]) {
+  display: block;
+  width: var(--imageWidth,100%);
+  max-width: none;
+  height: auto;
+}
+.chartTools strong { margin-right: 8px; color: var(--red); }
+.tip.expandedNote {
+  width: min(380px, 75vw);
+  max-width: none;
+  line-height: 1.75;
+  background: #fff;
+  user-select: text;
+}
+.expandedNote small { display: block; color: var(--red); }
