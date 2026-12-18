@@ -693,7 +693,6 @@ function diagram() {
     "</div>" +
     '<div class="chartTools">' +
     btn("immerse", "全屏阅读", "primary enterMap") +
-    '<strong class="mapHeading">' + esc(chartTitle(code)) + '</strong>' +
     btn("unfold", "全部展开") +
     btn("fold", "全部收起") +
     btn("scale:out", "−", "mag") +
@@ -701,7 +700,6 @@ function diagram() {
     btn("scale:in", "＋", "mag") +
     btn("scale:fit", "全图") +
     btn("scale:reset", "复位") +
-    btn("leaveMap", "退出全屏", "primary leaveMap") +
     "</div>" +
     '<div class="panes" tabindex="0" aria-label="导图画布，可滑动或拖动"><div class="arbor"><div class="stem">' +
     (code === "41" ? '<small class="mapDate">1956-1976</small>' : "") +
@@ -717,13 +715,12 @@ function diagram() {
     (i + 1) +
     " / " +
     chartCodes.length +
-    '<small class="mapKeys">　← → 切换导图　Esc 退出</small>' +
     "</span>" +
     (i < chartCodes.length - 1
       ? btn("map:" + chartCodes[i + 1], "下一图", "", "next")
       : "<span></span>") +
     "</div>" +
-    '<p class="dim">点击带有加减号的节点展开或收起下级分支。拖动画布查看全图。</p>' +
+    '<p class="dim">点击带有加减号的节点展开或收起下级分支。拖动画布查看全图。全屏时按 ← → 切图，按 Esc 退出，双击画布切换全图与原大，触屏可双指轻点退出。</p>' +
     '<details class="mapLessons"><summary>相关讲义</summary>' + lessons + '</details></section>'
   );
 }
@@ -731,6 +728,23 @@ function centerTree() {
   const panel = $(".panes");
   panel.scrollTo(0, (panel.scrollHeight - panel.clientHeight) / 2);
 }
+document.addEventListener("dblclick", (event) => {
+  if (!event.target.closest(".mapReading .panes") || event.target.closest("button")) return;
+  const board = $(".arbor");
+  studyAction("scale", Number(board.dataset.level) === 100 ? "fit" : "reset");
+});
+// Touch devices without an Escape key can leave with a two-finger tap.
+let mapTouchStart = 0;
+document.addEventListener("touchstart", (e) => {
+  if (e.touches.length === 2 && e.target.closest(".mapReading .panes"))
+    mapTouchStart = performance.now();
+});
+document.addEventListener("touchend", (e) => {
+  if (!e.touches.length && mapTouchStart) {
+    if (performance.now() - mapTouchStart < 280) closeReadingMap();
+    mapTouchStart = 0;
+  }
+});
 function fitReadingMap() {
   if (!document.body.classList.contains("mapReading")) return;
   studyAction("scale", "fit");
@@ -774,9 +788,6 @@ function studyAction(a, x) {
       if (document.fullscreenEnabled && !document.fullscreenElement)
         main.requestFullscreen().catch(() => {});
       return true;
-    case "leaveMap":
-      closeReadingMap();
-      return true;
     case "map":
       db.chart = x;
       db.page = 4;
@@ -817,8 +828,11 @@ function studyAction(a, x) {
       const yCenter = panel.scrollTop + panel.clientHeight / 2;
       let z;
       if (x === "fit") {
+        board.style.zoom = 1;
+        board.style.minHeight = "0";
         z = Math.floor(100 * Math.min(1, (panel.clientWidth - 12) / board.offsetWidth,
           (panel.clientHeight - 16) / board.offsetHeight));
+        board.style.minHeight = "";
       } else if (x === "reset") {
         z = 100;
       } else {
