@@ -1516,3 +1516,46 @@ dialog:has(.novelReview .studyTable) {width:min(940px,94vw)}
 }
 .mapReading .joint { padding: 7px 10px; }
 .mapReading :is(.twig,.limb) { padding-block: 3px; }
+
+.courseDates {padding:clamp(14px,4vw,44px);overflow-wrap:anywhere}
+.courseDates section {scroll-margin-top:145px}
+.courseDates h3 {margin:2em 0 1em}
+.dateEvent {position:relative;border-left:2px solid #b8cbc2;margin-left:6px;padding:0 0 12px clamp(14px,3vw,28px)}
+.dateEvent:before {content:"";position:absolute;left:-7px;top:19px;width:12px;height:12px;border-radius:50%;background:#357066;box-shadow:0 0 0 4px #edf2eb}
+.courseDates summary {cursor:pointer;line-height:1.6}
+.dateEvent>summary {display:grid;grid-template-columns:minmax(104px,18%) 1fr auto auto;align-items:center;gap:8px;padding:12px;background:#f1f4ed;color:#233d38;border-radius:8px;list-style:none}
+.dateEvent>summary::-webkit-details-marker {display:none}
+.dateEvent>summary:after {content:"＋";grid-column:4;grid-row:1}
+.dateEvent[open]>summary:after {content:"−"}
+.dateEvent>summary:hover,.dateEvent[open]>summary {background:#e1ece5}
+.dateEvent b {color:#25685c;font-variant-numeric:tabular-nums}
+.dateEvent small {color:#93582b}
+.dateEvent>div {padding:0 12px 14px}
+.dateEvent p {margin:12px 0;line-height:1.85}
+.datePoint {border-top:1px solid #bac9bf77;padding:10px 0}
+.datePoint summary {font-weight:600}
+@media(max-width:680px){
+.dateEvent>summary {grid-template-columns:1fr auto auto;gap:4px}
+.dateEvent strong {grid-row:2;grid-column:1/-1}
+.dateEvent>summary:after {grid-column:3}
+.dateEvent>div {padding:0 3px 12px}
+}
+.datePoint>summary {display:flex;align-items:baseline;gap:10px;list-style:none}
+.datePoint>summary::-webkit-details-marker {display:none}
+.datePoint>summary span {flex:none;color:#76634b;background:#f6f1e8;font:500 13px/1.8 system-ui;padding:0 7px;border-radius:5px}
+.datePoint>summary:after {content:"›";margin-left:auto;color:#467565;font:20px/1 Georgia}
+.datePoint[open]>summary:after {transform:rotate(90deg)}
+.datePoint[open]>summary,.datePoint>summary:hover {color:#25685c}
+.dateAnswer {padding:4px 0 0 12px;margin:13px 0 4px 5px;border-left:2px solid #d6e3db;line-height:1.85;font-size:16px}
+.dateAnswer h4 {margin:14px 0 6px;color:#25685c}
+.dateRow {margin-bottom:10px;text-wrap:pretty}
+.dateRow.normal {padding-left:14px;position:relative}
+.dateRow.normal:before {content:"";position:absolute;left:0;top:.78em;width:5px;height:5px;background:#799989;border-radius:50%}
+.dateRow.minor {font-weight:650}
+.dateRow.tip {color:#8e512f}
+@media(max-width:680px){
+.datePoint>summary {gap:6px;font-size:15px}
+.datePoint>summary span {font-size:12px;padding:0 4px}
+.dateAnswer {margin-left:0;padding-left:8px;font-size:15px}
+.dateAnswer .dateRow.supplement {padding:8px 10px}
+}

@@ -630,30 +630,44 @@ function tableRow(k, i, cells, point) {
     "</tr>"
   );
 }
-function timelineOverview() {
-  const items = DATA.revision[0].items.slice(4);
-  return (
-    '<details class="chapterExtra chronology"><summary>重要时间线 · 1938—1992</summary>' +
-    btn("original:p1", "PDF 第 1 页", "quiet", "book") +
-    gridTable(
-      sourceCells(0, 3),
-      "<tbody>" +
-        items
-          .map(
-            ([, text]) =>
-              "<tr>" +
-              splitCells(text)
-                .map((t) => "<td>" + esc(t) + "</td>")
-                .join("") +
-              "</tr>",
-          )
-          .join("") +
-        "</tbody>",
-      "dates",
-      "重要时间线",
-    ) +
-    "</details>"
-  );
+// Mixed-source cards keep their original row IDs for recitation and progress.
+const mapTopics = {
+  "01":["延安整风与马克思主义中国化的共识","提出、共识、阐述","六届六中全会提出命题，延安整风推动全党形成共识，七大进一步阐述。"],
+  "02":["马克思主义中国化时代化的必要性与可能性","理论、实践、文化","理论要发展，实践要解决中国问题。再从文化契合性说明为什么能够结合。"],
+  "13":["毛泽东思想活的灵魂的概括依据","决议定概括","先记十一届六中全会，再记贯穿各个组成部分的立场、观点、方法。"],
+  "22":["革命各阶段的主要对象","北洋、新军阀、日本、国民党反动派","依次对应大革命、土地革命、抗日战争和解放战争。"],
+  "23":["农民问题与民族资产阶级的两面性","农民主力，民族资产阶级有两面性","先区分领导力量和主力军，再说明民族资产阶级的革命性与妥协性。"],
+  "24":["无产阶级的特点与领导权的实现","先讲优势，再讲途径","从阶级特点说明为什么能领导，再从联盟、独立自主、武装和党建说明怎样领导。"],
+  "25":["民主革命的两个步骤与两种错误观点","准备与趋势，混淆与割裂","先辨新旧民主革命，再说明民主革命和社会主义革命之间的区别与联系。"],
+  "28":["新民主主义文化的指导思想","指导思想看共产主义","区分文化的指导思想与民族的、科学的、大众的文化特征。"],
+  "2a":["人民军队建设与党的建设经验","党指挥枪，思想建党","军队建设记领导原则、宗旨和战略战术。党的建设记思想、组织、作风和政治路线。"],
+  "2b":["统一战线形成的条件与两个联盟","先看条件，再分联盟","从阶级结构和革命特点说明联合的必要性，再按是否属于劳动人民区分两个联盟。"],
+  "30":["新民主主义社会的经济成分","五种成分，三种主要","先分清经济成分的数量，再记社会主义因素居领导地位。"],
+  "39":["制度确立对生产力、人民和世界的影响","生产力、人民、世界、理论","先讲国内经济和政治变化，再讲世界影响和对科学社会主义的贡献。"],
+  "48":["改革开放前后两个历史时期的关系","前期积累，后期发展","先说明两个时期相互联系又有重大区别，再说明前期为后期提供了哪些条件，后期如何坚持、改革和发展。"],
+  "50":["和平问题与发展问题","东西和平，南北发展","和平问题涉及东西关系，发展问题涉及南北关系，核心是南北问题。"],
+  "61":["回答社会主义基本问题的出发点","立足国情，把握本质","从中国的基本国情出发，进一步认识社会主义的本质。"],
+  "62":["社会主义的两条原则","公有制为主体，共同富裕","一条讲所有制结构，另一条讲发展目标。"],
+  "64":["党的基本路线奋斗目标的变化","十七加和谐，十九添美丽","对照两次党代会的表述，注意十九大还提出建成社会主义现代化强国。"],
+  "74":["社会主义市场经济的配套制度","所有制、企业、分配、保障","先讲基本经济制度和企业改革，再讲收入分配和社会保障。"],
+  "76":["依法治国的内涵和意义","主体、依据、意义","先答党领导人民依据什么管理事务，再从经济、文明和长治久安说明意义。"],
+  "83":["科学发展观的根本方法","方法记统筹兼顾","问基本要求答全面协调可持续，问根本方法答统筹兼顾。"],
+  "86":["社会主义和谐社会的六项总要求","民主公平诚信，活力安定和谐","按制度与价值、社会状态、人与自然三个层次展开六项要求。"],
+};
+const mapRow = r => r.refs[0]?.startsWith("m");
+const lectureRow = r => !r.label.includes("时间线");
+function chapterMapKeys(c) {
+  return chapter(c).filter(v=>mapTopics[v.id]).sort((a,b)=>a.review.order-b.review.order).map(v=>v.id);
+}
+function mapEntry(k) {
+  const v=C[k], [title,...hints]=mapTopics[k];
+  const number=chapter(v.c).length+chapterMapKeys(v.c).indexOf(k)+1;
+  return `<section class="note proseNote" id="n${k}m" data-anchor="n${k}m">
+    <div class="row"><h3><span class="topicNo">${pad(number)}</span>${title}</h3></div>
+    <div class="noteGrid"><div class="lines">${lectureBody(k,null,true)}</div>
+    ${reviewMargin(v,hints)}</div><div class="noteActions">
+    ${btn("reveal:"+k+"m","逐条背诵","","layers")}
+    ${btn("relatedNote:"+k,"回到相关考点","","book")}</div></section>`;
 }
 function tableSources(refs) {
   return (
@@ -671,7 +685,7 @@ function tableSources(refs) {
     "</div>"
   );
 }
-function lectureBody(k, limit = null) {
+function lectureBody(k, limit = null, mapOnly = false) {
   const v = C[k],
     interactive = limit === null,
     point = interactive ? studyButton : answerPoint,
@@ -709,6 +723,13 @@ function lectureBody(k, limit = null) {
   let html = "";
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
+    if (interactive) {
+      if (!lectureRow(r)) continue;
+      const mixed = rows.some(x=>lectureRow(x) && !mapRow(x));
+      if (mapOnly !== (mixed && !!mapRow(r))) continue;
+      // These points are already taught in 70, 80 and the PDF row of 50.
+      if (mapRow(r) && (["53","54"].includes(k) || (k==="50" && i===1))) continue;
+    }
     if (i === 0 && ["04", "53", "54"].includes(k)) {
       const start = k === "04" ? 1 : k === "53" ? 3 : 4,
         count = k === "04" ? Math.min(rows.length, 5) : 1;
@@ -805,11 +826,12 @@ function chapterNotes(s) {
   const soul = s.keys.filter((k) => soulKeys.includes(k));
   return (
     outlineBlock(s.c) +
-    (s.c === 0 ? timelineOverview() : "") +
+
     s.keys
       .map((k) =>
         soul.includes(k) ? (k === soul[0] ? soulTable(soul) : "") : note(k),
       )
-      .join("")
+      .join("") +
+    chapterMapKeys(s.c).filter(k=>s.keys.includes(k)).map(mapEntry).join("")
   );
 }

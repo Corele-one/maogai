@@ -149,9 +149,15 @@ function render(reset = false, target) {
     "</div></div>";
   main.innerHTML =
     (back.length ? btn("back", "返回上一步", "back", "prev") : "") +
-    [db.view === "notes" ? notes : memory, historyPage, practice, examPage, diagram][
+    [db.view === "timeline" ? courseTimeline : db.view === "notes" ? notes : memory, historyPage, practice, examPage, diagram][
       db.page
     ]();
+  for (const item of main.querySelectorAll("[data-date]")) {
+    item.open = openDates.has(item.dataset.date);
+    item.ontoggle = () => {
+      if (item.isConnected) openDates[item.open ? "add" : "delete"](item.dataset.date);
+    };
+  }
   if(db.page===4)showActiveChart();
   paint();
   updateProgress();
@@ -197,6 +203,7 @@ function filterCards() {
   ).sort((a,b)=>a.review.order-b.review.order);
 }
 function sidebar(pr = false) {
+  const timeline = !pr && db.view === "timeline";
   return (
     '<aside><div class="asideTitle">' +
     icon("list") +
@@ -204,7 +211,7 @@ function sidebar(pr = false) {
     btn(
       pr ? "pc:-1" : "ch:-1",
       "全部",
-      (pr ? db.pc : db.c) < 0 ? "active" : "",
+      !timeline && (pr ? db.pc : db.c) < 0 ? "active" : "",
     ) +
     "</div>" +
     join(
@@ -224,10 +231,11 @@ function sidebar(pr = false) {
             "/" +
             arr.length +
             "</small>",
-          (pr ? db.pc : db.c) == c ? "chapter selected" : "chapter",
+          !timeline && (pr ? db.pc : db.c) == c ? "chapter selected" : "chapter",
         );
       }),
     ) +
+    (!pr && db.view !== "cards" ? btn("view:timeline", "<em>09</em><div><strong>时间线</strong><span>全课程重要节点</span></div>", timeline ? "chapter selected" : "chapter") : "") +
     "</aside>"
   );
 }
@@ -1063,6 +1071,9 @@ function run(action) {
   if (readingAction(a, x)) return;
   if (["story", "card", "drill", "question"].includes(a)) push();
   switch (a) {
+    case "era":
+      document.getElementById("era"+i).scrollIntoView();
+      return;
     case "close":
       modal.close();
       return;
@@ -1084,6 +1095,7 @@ function run(action) {
     case "archive":
       return archive();
     case "due":
+      if (db.view === "timeline") db.view = "notes";
       if(db.view==="revision")db.view="notes";
       db.page = 0;
       db.filter = 5;
@@ -1127,6 +1139,7 @@ function run(action) {
       resetCard();
       break;
     case "ch":
+      if (db.view === "timeline") db.view = "notes";
       db.c = i;
       db.k = "";
       resetCard();

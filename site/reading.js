@@ -47,8 +47,8 @@ function rowSource(v,i){
  return '<div class="rowSource '+(row.refs[0]?.startsWith('m')?'mapExtra':'')+'">'+
  (row.refs.length?row.refs.map(r=>btn('original:'+r,row.refs.length>1?'PDF 第 '+r.slice(1)+' 页':row.label,'quiet','book')).join(''):row.label)+'</div>';
 }
-function reviewMargin(v) {
-  const [cue, logic] = v.review.hints;
+function reviewMargin(v, hints = v.review.hints) {
+  const [cue, logic] = hints;
   return '<details class="gloss reviewHint" '+(innerWidth>=960?'open':'')+
     '><summary>助记口诀</summary><b>'+esc(cue)+'</b><p><strong>背诵逻辑</strong>'+esc(logic)+'</p></details>';
 }
@@ -65,7 +65,7 @@ function novelReview(k) {
 function note(k) {
   const v = C[k];
   return (
-    '<section class="note proseNote '+(v.review.rows.some(r=>r.text.includes("　｜　"))||["04","20","53","54"].includes(k)?"wideNote":"")+'" id="n' +
+    '<section class="note proseNote '+(["04","20","53","54"].includes(k)?"wideNote":"")+'" id="n' +
     k +
     '" data-anchor="n' +
     k +
@@ -137,6 +137,7 @@ function notes() {
     ) +
     "</div>" +
     '<div class="tabs">' +
+    btn("view:timeline", "09 时间线", "", "time") +
     btn("index:0", "资料索引", "quiet", "book") +
     btn("compare", "易混辨析", "quiet", "swap") +
     "</div>" +
@@ -166,8 +167,8 @@ function notes() {
     '<div class="endbar">' +
     btn("top", "回到章首", "", "prev") +
     btn(
-      "ch:" + ((c + 1) % 9),
-      "下一章 · " + names[(c + 1) % 9],
+      c === 8 ? "view:timeline" : "ch:" + ((c + 1) % 9),
+      c === 8 ? "09 时间线" : "下一章 · " + names[(c + 1) % 9],
       "primary",
       "next",
     ) +
@@ -178,7 +179,7 @@ function toc() {
   popup(
     "讲义目录",
     '<div class="tabs wrap">' +
-      join(names.map((n, i) => btn("ch:" + i, n, i === db.c ? "active" : ""))) +
+      btn("view:timeline","09 时间线") + join(names.map((n, i) => btn("ch:" + i, n, i === db.c ? "active" : ""))) +
       "</div>" +
       join(
         groups().map(
@@ -191,7 +192,8 @@ function toc() {
             join(
               s.keys.map((k) =>
                 btn("locate:" + k, C[k].review.title + reviewTags(C[k]), "entry"),
-              ),
+              ).concat(chapterMapKeys(s.c).filter(k=>s.keys.includes(k)).map(k=>
+                btn("locate:"+k+"m",mapTopics[k][0],"entry"))),
             ),
         ),
       ),
@@ -210,7 +212,9 @@ function refreshLines() {
   });
 }
 function toggleLines(a, x) {
-  const el = a === "mask" ? main : $("#n" + x.slice(0, 2));
+  const el = a === "mask" ? main : a === "line"
+    ? main.querySelector('[data-action="line:'+x+'"]').closest(".note")
+    : $("#n" + x);
   const first = el.querySelector(".line.masked");
   const reveal =
     a === "line"
@@ -507,7 +511,7 @@ function syncReading() {
     : { y: scrollY };
   if (db.page === 0) {
     const el = atLine(".note", innerHeight * 0.32) || $(".note");
-    if (el) db.k = el.id.slice(1);
+    if (el) db.k = el.id.slice(1,3);
   } else {
     const end = document.documentElement.scrollHeight - innerHeight;
     $("#percent").textContent =
@@ -591,6 +595,7 @@ function readingAction(a, x) {
     case "top":
       scrollTo(0, 0);
       break;
+    case "relatedNote":
     case "locate":
       modal.close();
       readingReady(x);
@@ -718,4 +723,79 @@ function sourceSheet(code, variant = 0) {
       ),
   );
   modal.querySelector("img").src = path;
+}
+
+// Each event links to the same review rows as the chapter manuscript.
+const openDates = new Set();
+function courseTimeline() {
+  const intro = DATA.revision[0].items.slice(4).map(([,text])=>splitCells(text));
+  const original = (i, keys) => [...intro[i], keys, true];
+  const periods = [
+    ["从近代国情到革命道路", [
+      ["1840","鸦片战争","中国逐步沦为半殖民地半封建社会。近代中国的社会性质怎样决定革命任务？","20 04"],
+      ["1917","十月革命","马克思列宁主义传入中国，为中国革命提供了新的思想武器。","01 10"],
+      ["1919","五四运动","工人阶级以独立的政治力量登上历史舞台，中国新民主主义革命由此开端。","21 23 24 25"],
+      ["1921","中国共产党成立","中国革命有了新的领导力量。为什么要把马克思主义同中国实际结合起来？","00 02 24"],
+      ["1927—1930","井冈山根据地与工农武装割据","从城市起义转向农村根据地建设，逐步形成农村包围城市、武装夺取政权的思想。","29 11 15"],
+      ["1931—1935","从教条主义的挫折到遵义会议","遵义会议开始确立毛泽东同志在党中央和红军的领导地位。联系独立自主解决中国革命实际问题的经验。","01 13 16"],
+      ["1937","《实践论》《矛盾论》","从实践与认识的关系、矛盾的特殊性理解实事求是。","14 13"],
+      original(0,"01 00 29"),
+      ["1939.10","《〈共产党人〉发刊词》","统一战线、武装斗争、党的建设怎样相互配合？","2a 2b 24"],
+      original(1,"21 25"),
+      ["1940","《新民主主义论》","从政治、经济、文化三个方面展开新民主主义的基本纲领。","26 27 28 11"],
+      original(2,"11 17"),original(3,"11 12 13 17"),original(4,"22 23 24 25"),
+    ]],
+    ["从新中国成立到社会主义建设探索", [
+      ["1949","中华人民共和国成立","新民主主义革命取得基本胜利，中国进入由新民主主义向社会主义过渡的时期。","2c 30"],
+      ["1952年底","土地改革基本完成","随着地主阶级被消灭，国内主要矛盾发生了什么变化？","31 33"],
+      ["1953","过渡时期总路线与第一个五年计划","把社会主义工业化同农业、手工业和资本主义工商业的社会主义改造结合起来。","32 33 34 35 36"],
+      original(5,"40 41 46"),
+      ["1956.09","党的八大","分析国内主要矛盾，把发展社会生产力摆到突出位置。","43 46"],
+      ["1956年底","社会主义改造基本完成","社会主义基本制度在我国确立，我国进入社会主义初级阶段。","37 38 39 63"],
+      ["1957","《关于正确处理人民内部矛盾的问题》","社会主义社会仍然存在矛盾。如何区分基本矛盾和两类不同性质的矛盾？","42 44 45"],
+      ["1956—1976","社会主义建设道路的初步探索","回看工业化道路、经济体制等方面的探索，归纳成就与教训。","47 48 49 51"],
+    ]],
+    ["改革开放与邓小平理论", [
+      ["1978.12","十一届三中全会","把工作重点转移到社会主义现代化建设上来，作出实行改革开放的重大决策。","50 51 52 60 61 66"],
+      ["1979","《告台湾同胞书》与四项基本原则","元旦发表《告台湾同胞书》。3 月，邓小平提出坚持四项基本原则。分别联系祖国统一和基本路线。","69 64 68"],
+      ["1981","十一届六中全会","通过《关于建国以来党的若干历史问题的决议》，科学评价毛泽东同志和毛泽东思想的历史地位。","17 49 63"],
+      ["1982","党的十二大","提出走自己的道路，建设有中国特色的社会主义。","52 61 16"],
+      original(6,"52 63 64 65"),
+      ["1992年初","邓小平南方谈话","从社会主义本质、“三个有利于”和计划与市场的关系理解改革方向。","62 66 67"],
+      original(7,"67 74"),
+      ["1997","党的十五大","正式提出邓小平理论这一概念，确立为党的指导思想并写入党章，1999 年载入宪法。","52 6a 56"],
+    ]],
+    ["跨世纪发展与新时代", [
+      ["2000","广东考察","江泽民首次提出“三个代表”重要思想，围绕建设什么样的党、怎样建设党展开。","53 70 71 72 73"],
+      ["2002","党的十六大","把“三个代表”重要思想写入党章，确立为党的指导思想，提出全面建设小康社会的奋斗目标。","75 76 77 78 74"],
+      ["2003","十六届三中全会","提出坚持以人为本，树立全面、协调、可持续的发展观。","54 80 81 82 83"],
+      ["2007","党的十七大","全面阐述科学发展观的科学内涵和精神实质，并将其写入党章。联系经济、政治、文化和社会建设理解其要求。","81 84 85 86"],
+      ["2012","党的十八大","科学发展观确立为党的指导思想。生态文明建设纳入“五位一体”总体布局。","54 87 88 89"],
+      ["2017","党的十九大","习近平新时代中国特色社会主义思想确立为党的指导思想并写入党章。","55 56"],
+      ["2021","庆祝建党百年大会与十九届六中全会","七一讲话明确提出“两个结合”，六中全会通过党的第三个历史决议。","02 03 55"],
+      ["2022","党的二十大","从“两个结合”理解不断谱写马克思主义中国化时代化新篇章的要求，回顾各阶段回答的时代课题。","00 02 03 04 56"],
+    ]],
+  ];
+  function eventRow([date,title,meaning,keys,source],id) {
+    const points = keys.split(" ").map(k=>{
+      const v=C[k];
+      const rows = v.review.rows.map((row,i)=>{
+        if (!lectureRow(row) || (k==="50" && i===1)) return "";
+        const {kind,body,heading}=prose(v,i);
+        return (heading ? `<h4>${heading}</h4>` : "") +
+          `<div class="dateRow ${kind}">${body}</div>`;
+      }).join("");
+      return `<details class="datePoint" data-date="${id}-${k}">
+        <summary><span>${names[v.c]}</span>${esc(v.title)}</summary>
+        <div class="dateAnswer">${rows}
+        ${btn("lesson:"+k,"查看章节讲义","quiet","book")}</div></details>`;
+    }).join("");
+    return `<details class="dateEvent" data-date="${id}"><summary><b>${date}</b><strong>${title}</strong>${source?"<small>前言</small>":""}</summary>
+      <div><p>${meaning}</p>${points}${source?btn("original:p1","查看前言原页","quiet","book"):""}</div></details>`;
+  }
+  const body = periods.map(([name,events],i)=>`<section id="era${i}"><h3>${name}</h3>
+    ${events.map((e,j)=>eventRow(e,i+"-"+j)).join("")}</section>`).join("");
+  return '<div class="notebook">'+layout(sidebar(),hero(0,"09　 /　全课程","时间线","点击事件查看意义，再展开问题复习讲义原文。标有「前言」的节点沿用复习稿原表。")+
+    '<div class="studybar">'+modeTabs()+'</div><article class="paper manuscript courseDates">'+
+    periods.map(([,events],i)=>btn("era:"+i,events[0][0]+" 起","quiet")).join("")+body+'</article>')+'</div>';
 }
