@@ -1452,28 +1452,32 @@ dialog:has(.novelReview .studyTable) {width:min(940px,94vw)}
 .binding .editorNote {margin:22px 2px 0;color:#62645b;font:15px/1.9 var(--serif);text-wrap:pretty}
 .binding .editorNote strong {color:#294744;letter-spacing:.08em}
 
-.sourceBoard {
-  overflow: auto;
-  max-height: 74vh;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: white;
-  cursor: grab;
-  user-select: none;
+.atlas .stem { position: relative; }
+.mapDate {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  color: #34617d;
+  font: 600 14px system-ui;
 }
-.sourceBoard:active { cursor: grabbing; }
-.sourceBoard img:not([hidden]) {
-  display: block;
-  width: var(--imageWidth,100%);
-  max-width: none;
-  height: auto;
+.atlas .joint, .mapText {
+  width: max-content;
+  max-width: min(410px, 76vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-.chartTools strong { margin-right: 8px; color: var(--red); }
-.tip.expandedNote {
-  width: min(380px, 75vw);
-  max-width: none;
+.atlas .joint { max-width: min(230px, 54vw); }
+.atlas .joint:after { margin-left: 8px; }
+.mapText {
+  padding: 7px 12px;
+  font-size: 15px;
   line-height: 1.75;
-  background: #fff;
-  user-select: text;
+  border-bottom: 2px solid var(--twig);
+  background: #fffefa;
 }
-.expandedNote small { display: block; color: var(--red); }
+.mapLessons summary { cursor: pointer; margin: 12px 0; }
+.mapLessons button { margin: 3px; }
+
+.mapArrow { color: #678531; font-weight: bold; margin-right: 5px; }
+.atlas .panes { height: 70vh; }
