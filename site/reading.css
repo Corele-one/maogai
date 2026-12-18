@@ -1559,3 +1559,5 @@ dialog:has(.novelReview .studyTable) {width:min(940px,94vw)}
 .dateAnswer {margin-left:0;padding-left:8px;font-size:15px}
 .dateAnswer .dateRow.supplement {padding:8px 10px}
 }
+.manuscript .branchPart + .branchPart {margin-top:.55em}
+.manuscript .noteGrid:not(:has(.reviewHint)) {display:block}

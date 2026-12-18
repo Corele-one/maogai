@@ -48,6 +48,7 @@ function rowSource(v,i){
  (row.refs.length?row.refs.map(r=>btn('original:'+r,row.refs.length>1?'PDF 第 '+r.slice(1)+' 页':row.label,'quiet','book')).join(''):row.label)+'</div>';
 }
 function reviewMargin(v, hints = v.review.hints) {
+  if (!hints.length) return "";
   const [cue, logic] = hints;
   return '<details class="gloss reviewHint" '+(innerWidth>=960?'open':'')+
     '><summary>助记口诀</summary><b>'+esc(cue)+'</b><p><strong>背诵逻辑</strong>'+esc(logic)+'</p></details>';
@@ -62,6 +63,19 @@ function novelReview(k) {
     '<div class="noteActions">'+btn("lesson:"+k,"查看章节讲义","","book")+
     btn("card:"+k,"背这张卡","","layers")+'</div></section>';
 }
+// Chapter notes split off map topics that are still part of the full card.
+const chapterTitles = {
+  24:"无产阶级领导权的地位",
+  25:"新民主主义革命的性质及其与社会主义革命的衔接",
+  "2b":"统一战线的发展历程与实践经验",
+  39:"社会主义基本制度确立的历史意义",
+  61:"邓小平理论的精髓",
+  64:"党在社会主义初级阶段的基本路线",
+  74:"社会主义市场经济体制改革目标的确立",
+  83:"科学发展观的基本要求",
+  86:"社会主义的本质属性",
+};
+const chapterTitle = k => chapterTitles[k] || C[k].review.title;
 function note(k) {
   const v = C[k];
   return (
@@ -70,7 +84,7 @@ function note(k) {
     '" data-anchor="n' +
     k +
     '"><div class="row"><h3>' +
-    '<span class="topicNo">'+pad(chapter(v.c).sort((a,b)=>a.review.order-b.review.order).indexOf(v)+1)+'</span>'+esc(v.review.title) +
+    '<span class="topicNo">'+pad(chapter(v.c).sort((a,b)=>a.review.order-b.review.order).indexOf(v)+1)+'</span>'+esc(chapterTitle(k)) +
     "</h3>" +
     reviewTags(v) +
     '</div><div class="noteGrid"><div class="lines">' +
@@ -191,7 +205,7 @@ function toc() {
             "</h4>" +
             join(
               s.keys.map((k) =>
-                btn("locate:" + k, C[k].review.title + reviewTags(C[k]), "entry"),
+                btn("locate:" + k, chapterTitle(k) + reviewTags(C[k]), "entry"),
               ).concat(chapterMapKeys(s.c).filter(k=>s.keys.includes(k)).map(k=>
                 btn("locate:"+k+"m",mapTopics[k][0],"entry"))),
             ),
