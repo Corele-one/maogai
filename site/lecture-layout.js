@@ -594,12 +594,15 @@ function tableRow(k, i, cells, point) {
     cells
       .map((t, j) => {
         const cell = j ? "td" : "th";
+        // The preface transcription uses separators for lines in a single cell.
+        const value = j ? emphasize(t,k,i) : esc(t);
+        const body = cells.length===3 ? value.replace(/ · |；/g,"<br>") : value;
         return (
           "<" +
           cell +
           (j ? "" : ' scope="row"') +
           ">" +
-          point(k, i, j ? emphasize(t, k, i) : esc(t), "tablePoint", j > 0) +
+          point(k, i, body, "tablePoint", j > 0) +
           "</" +
           cell +
           ">"
@@ -710,8 +713,6 @@ function lectureBody(k, limit = null, mapOnly = false, source = null) {
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (interactive) {
-      // The table below already displays all three row labels.
-      if (source?.no===6 && k==="13" && i===1) continue;
       // Card 40 spans two separate PDF headings. Keep the original study indices.
       if (source && k==="40" && !source.items.some(([key,text])=>key===k && text===r.text)) continue;
       if (!lectureRow(r)) continue;
@@ -720,9 +721,9 @@ function lectureBody(k, limit = null, mapOnly = false, source = null) {
       // These points are already taught in 70, 80 and the PDF row of 50.
       if (mapRow(r) && (["53","54"].includes(k) || (k==="50" && i===1))) continue;
     }
+    if (!interactive && r.heading) html += '<h4 class="sourceHeading">'+esc(r.heading)+'</h4>';
     if (i === 0 && ["04", "53", "54"].includes(k)) {
-      const start = k === "04" ? 1 : k === "53" ? 3 : 4,
-        count = k === "04" ? Math.min(rows.length, 5) : 1;
+      const count = k === "04" ? Math.min(rows.length, 5) : 1;
       html +=
         tableSources(rows.slice(0, count).flatMap((x) => x.refs)) +
         gridTable(
@@ -730,7 +731,7 @@ function lectureBody(k, limit = null, mapOnly = false, source = null) {
           "<tbody>" +
             rows
               .slice(0, count)
-              .map((_, j) => tableRow(k, j, sourceCells(4, j + start), point))
+              .map((_, j) => tableRow(k, j, splitCells(rows[j].text), point))
               .join("") +
             "</tbody>",
           "theories",

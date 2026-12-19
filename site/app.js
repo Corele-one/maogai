@@ -347,7 +347,7 @@ function memory() {
       "list",
     ) +
     reviewTags(v) +
-    '</div><div class="face"><div class="orn">◆</div><h2>' +
+    '</div><div class="face"><div class="orn">◆</div>' + reviewPart(v) + '<h2>' +
     esc(v.review.title) +
     "</h2>";
   if (hint)
@@ -414,7 +414,7 @@ function cardLinks(a) {
         "<small>" +
           names[v.c] +
           "</small><span>" +
-          (db.page===0?v.review.title:v.title) +
+          (db.page===0?esc(v.review.title)+reviewPart(v):v.title) +
           "</span>" +
           (db.page===0?reviewTags(v):tags(v)),
         "entry",
@@ -425,7 +425,7 @@ function cardLinks(a) {
 function source(k) {
   if(db.page===0){
     const v=C[k], r=v.review;
-    return popup("资料来源 · "+names[v.c],"<h4>"+esc(r.title)+"</h4>"+reviewTags(v)+
+    return popup("资料来源 · "+names[v.c],"<h4>"+esc(r.title)+"</h4>"+reviewPart(v)+reviewTags(v)+
       refLinks([...r.rows.flatMap(row=>row.refs),...r.maps.map(m=>"m"+m)])+outlineBlock(v.c,true));
   }
   const v = C[k];
@@ -1007,7 +1007,7 @@ function search(term = "") {
             v.title +
               v.keys +
               v.lecture + v.mnemonic +
-              v.review.title + v.review.rows.map(r=>r.text).join(" ") + v.points +
+              v.review.title + (v.review.supplementTitle||"") + v.review.rows.map(r=>(r.heading||"")+r.text).join(" ") + v.points +
               v.more.map((d) => d.label + d.body) +
               sourceRows(v.id).map((r) => r.title),
           ),

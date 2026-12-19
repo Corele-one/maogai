@@ -57,10 +57,14 @@ function reviewMargin(v, hints = v.review.hints) {
 function reviewList(v, count = v.review.rows.length) {
   return '<div class="manuscript sharedAnswer"><div class="lines">'+lectureBody(v.id,count)+'</div></div>';
 }
+function reviewPart(v) {
+  const part = v.review.part || (v.review.rows.some(r=>r.refs[0]?.startsWith("p")) ? "" : "补充");
+  return part ? '<small class="reviewPart">'+esc(part)+'</small>' : "";
+}
 function novelReview(k) {
   const v=C[k];
   return '<section class="whole novelReview" data-review="'+k+'"><small>'+names[v.c]+
-    '</small><h3>'+esc(v.review.title)+'</h3>'+reviewTags(v)+reviewList(v)+
+    '</small>'+reviewPart(v)+'<h3>'+esc(v.review.title)+'</h3>'+reviewTags(v)+reviewList(v)+
     '<div class="noteActions">'+btn("lesson:"+k,"查看章节讲义","","book")+
     btn("card:"+k,"背这张卡","","layers")+'</div></section>';
 }
@@ -75,7 +79,7 @@ function lectureSections(keys) {
     sections.push({source, members, title:source.title, anchor:"pdf"+source.no});
   }
   for (const k of remaining)
-    sections.push({members:[k], title:"补充 · "+C[k].review.title, anchor:k});
+    sections.push({members:[k], title:"补充 · "+(C[k].review.supplementTitle || C[k].review.title), anchor:k});
   return sections;
 }
 function note(k, source, title) {
@@ -818,7 +822,9 @@ function courseTimeline() {
       const v=C[k];
       const rows = v.review.rows.map((row,i)=>{
         if (!lectureRow(row) || (k==="50" && i===1)) return "";
-        const {kind,body,heading}=prose(v,i);
+        if (row.text.includes("　｜　")) return gridTable(sourceCells(4,0),
+          "<tbody>"+tableRow(k,i,splitCells(row.text),answerPoint)+"</tbody>","theories",DATA.revision[4].title);
+        const {kind,body}=prose(v,i), heading=row.heading;
         return (heading ? `<h4>${heading}</h4>` : "") +
           `<div class="dateRow ${kind}">${body}</div>`;
       }).join("");
