@@ -49,9 +49,10 @@ function rowSource(v,i){
 }
 function reviewMargin(v, hints = v.review.hints) {
   if (!hints.length) return "";
-  const [cue, logic] = hints;
+
   return '<details class="gloss reviewHint" '+(innerWidth>=960?'open':'')+
-    '><summary>助记口诀</summary><b>'+esc(cue)+'</b><p><strong>背诵逻辑</strong>'+esc(logic)+'</p></details>';
+    '><summary>助记口诀</summary>' +
+    hints.map(line => '<b>'+esc(line)+'</b>').join('') + '</details>';
 }
 function reviewList(v, count = v.review.rows.length) {
   return '<div class="manuscript sharedAnswer"><div class="lines">'+lectureBody(v.id,count)+'</div></div>';
@@ -63,41 +64,40 @@ function novelReview(k) {
     '<div class="noteActions">'+btn("lesson:"+k,"查看章节讲义","","book")+
     btn("card:"+k,"背这张卡","","layers")+'</div></section>';
 }
-// Chapter notes split off map topics that are still part of the full card.
-const chapterTitles = {
-  24:"无产阶级领导权的地位",
-  25:"新民主主义革命的性质及其与社会主义革命的衔接",
-  "2b":"统一战线的发展历程与实践经验",
-  39:"社会主义基本制度确立的历史意义",
-  61:"邓小平理论的精髓",
-  64:"党在社会主义初级阶段的基本路线",
-  74:"社会主义市场经济体制改革目标的确立",
-  83:"科学发展观的基本要求",
-  86:"社会主义的本质属性",
-};
-const chapterTitle = k => chapterTitles[k] || C[k].review.title;
-function note(k) {
+// Use the same PDF sections for the reader and its contents, even under filters.
+function lectureSections(keys) {
+  const remaining = new Set(keys);
+  const sections = [];
+  for (const source of DATA.revision.slice(1,-1)) {
+    const members = [...new Set(source.items.map(([key])=>key))].filter(k=>keys.includes(k));
+    if (!members.length) continue;
+    members.forEach(k=>remaining.delete(k));
+    sections.push({source, members, title:source.title, anchor:"pdf"+source.no});
+  }
+  for (const k of remaining)
+    sections.push({members:[k], title:"补充 · "+C[k].review.title, anchor:k});
+  return sections;
+}
+function note(k, source, title) {
+  const anchor = k==="40" && source?.no===18 ? "40b" : k;
   const v = C[k];
   return (
     '<section class="note proseNote '+(["04","20","53","54"].includes(k)?"wideNote":"")+'" id="n' +
-    k +
-    '" data-anchor="n' +
-    k +
-    '"><div class="row"><h3>' +
-    '<span class="topicNo">'+pad(chapter(v.c).sort((a,b)=>a.review.order-b.review.order).indexOf(v)+1)+'</span>'+esc(chapterTitle(k)) +
-    "</h3>" +
+    anchor + '" data-anchor="n' + anchor +
+    '"><div class="row">' +
+    (title ? '<h3>'+esc(title)+'</h3>' : '') +
     reviewTags(v) +
     '</div><div class="noteGrid"><div class="lines">' +
-    lectureBody(k) +
+    lectureBody(k,null,false,source) +
     "</div>" + reviewMargin(v) + "</div>" +
-    noteControls(k) + "</section>"
+    noteControls(k,anchor) + "</section>"
   );
 }
-function noteControls(k){
+function noteControls(k,anchor=k){
   const s=storyFor(k);
   return (
     '<div class="noteActions">' +
-    btn("reveal:" + k, "逐条背诵", "", "layers") +
+    btn("reveal:" + anchor, "逐条背诵", "", "layers") +
     btn("card:" + k, "背这张卡") +
     btn("source:" + k, "来源") +
     btn("story:" + s.c, s.links.includes(k) ? "史文" : "背景史文") +
@@ -204,8 +204,8 @@ function toc() {
             s.title +
             "</h4>" +
             join(
-              s.keys.map((k) =>
-                btn("locate:" + k, chapterTitle(k) + reviewTags(C[k]), "entry"),
+              lectureSections(s.keys).map(({anchor,title}) =>
+                btn("locate:" + anchor, esc(title), "entry"),
               ).concat(chapterMapKeys(s.c).filter(k=>s.keys.includes(k)).map(k=>
                 btn("locate:"+k+"m",mapTopics[k][0],"entry"))),
             ),
@@ -630,6 +630,18 @@ function readingAction(a, x) {
     case "line":
       toggleLines(a, x);
       break;
+    case "pdfLesson": {
+      const key=DATA.revision[+x].items[0][0];
+      push();
+      db.page=0;
+      db.c=C[key].c;
+      db.filter=0;
+      db.view="notes";
+      db.k=key;
+      resetCard();
+      render(true,"pdf"+x);
+      break;
+    }
     case "lesson":
     case "view": {
       const target = a === "lesson" ? x : db.k;
@@ -691,9 +703,9 @@ function sourceIndex(kind = "导图") {
       "</p>" +
       join(
         rows.map(
-          (row) =>
+          (row,i) =>
             '<section class="refRow"><h4>' +
-            row.title +
+            (kind==="复习稿" && i ? btn("pdfLesson:"+i,esc(row.title),"quiet") : esc(row.title)) +
             "</h4>" +
             refLinks(row.refs) +
             join(

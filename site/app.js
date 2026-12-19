@@ -1001,7 +1001,7 @@ function search(term = "") {
     match = (s) => s.toLowerCase().includes(t);
   $("#hits").innerHTML =
     join(
-      cards
+      lectureSections(cards
         .filter((v) =>
           match(
             v.title +
@@ -1012,8 +1012,9 @@ function search(term = "") {
               sourceRows(v.id).map((r) => r.title),
           ),
         )
-        .map((v) =>
-          btn("lesson:" + v.id, names[v.c] + " · " + v.review.title, "entry"),
+        .map(v=>v.id)).map(({source,title,members})=>
+          btn(source ? "pdfLesson:"+source.no : "lesson:"+members[0],
+            names[C[members[0]].c]+" · "+esc(title), "entry"),
         ),
     ) +
     join(

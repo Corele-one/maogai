@@ -1284,7 +1284,6 @@ body:has(dialog[open] .inkSheet) {
 .note.reciting .gloss {display:none}
 .notebook .chapterExtra p {margin:7px 0;line-height:1.75}
 .noteActions,.recall .foot {flex-wrap:wrap}
-.note .reviewHint strong {display:block;font:600 12px/1.8 system-ui;color:#92603e;margin:10px 0 3px}
 .note .reviewHint b {line-height:1.6}
 .note .reviewHint {align-self:stretch}
 .novelReview .tags {margin:9px 0}
@@ -1340,9 +1339,8 @@ body:has(dialog[open] .inkSheet) {
 .manuscript .branchPart {display:block;padding-left:1em;position:relative}
 .manuscript .branchPart:before {content:"";position:absolute;top:.88em;left:0;width:4px;height:4px;background:#7298a8;border-radius:50%}
 .manuscript .reviewHint {width:100%;align-self:start;padding:16px 15px;margin:0;background:#f9f5ec;border:1px solid #ebe2d0;border-radius:9px;color:#675341}
-.manuscript .reviewHint summary,.manuscript .reviewHint strong {letter-spacing:.12em;font:600 12px/1.7 system-ui;color:#925b35}
-.manuscript .reviewHint b {font:700 17px/1.65 var(--serif);margin:7px 0 12px;color:#643b26;text-wrap:pretty}
-.manuscript .reviewHint p {border-top:1px solid #e6dbc7;line-height:1.8}
+.manuscript .reviewHint summary {letter-spacing:.12em;font:600 12px/1.7 system-ui;color:#925b35}
+.manuscript .reviewHint b {display:block;font:600 16px/1.65 var(--serif);margin:4px 0 0;color:#643b26;text-wrap:balance}
 .manuscript .noteActions {margin-top:20px;padding-top:12px;border-top:1px dashed #e7e2d8;gap:2px 6px}
 .manuscript .noteActions button:nth-child(2) {color:#93412e;background:#f8ede7}
 .manuscript .wideNote .noteGrid {display:block}
@@ -1398,9 +1396,6 @@ body:has(dialog[open] .inkSheet) {
 .manuscript .rowSource:has(+.studyScroll):after {content:"左右滑动查看表格";font-size:12px;color:var(--dim)}
 }
 .manuscript :is(.wideNote,.tableTools) .reviewHint[open] {display:block}
-.manuscript :is(.wideNote,.tableTools) .reviewHint[open] p {border:0;padding:0}
-.manuscript :is(.wideNote,.tableTools) .reviewHint strong {display:inline-block;margin-right:12px}
-.manuscript :is(.wideNote,.tableTools) .reviewHint[open] b {display:block;margin:5px 0}
 .manuscript .note.reciting .reviewHint[open],.manuscript .note.reciting .reviewHint {display:none!important}
 .manuscript .studyScroll {container-type:inline-size}
 .manuscript .studyTable .tableTools {padding:0}
@@ -1570,3 +1565,5 @@ article .bookPlate {
   text-indent: 0;
 }
 article .bookPlate img {width:100%; display:block; margin-bottom:.65em}
+.pdfSection > h3 {margin:1.5em 0 .4em;font-size:1.45rem;line-height:1.5}
+.pdfSection > .proseNote {margin-top:0;padding-top:.5rem;border-top:0}

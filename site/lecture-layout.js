@@ -461,42 +461,17 @@ function emphasize(text, k, i) {
   }
   return html + esc(text.slice(cursor));
 }
-const subheads = {
-  "2b": { 2: "统一战线的实践经验" },
-  34: { 0: "农业改造", 6: "手工业改造" },
-  35: { 0: "三个方面", 4: "改造步骤" },
-  41: { 1: "建设布局", 4: "利益分配与管理权限", 6: "政治与社会关系" },
-  45: {
-    0: "政治思想",
-    1: "物质利益与分配",
-    2: "群众与政府",
-    3: "科学文化",
-    4: "党派关系",
-    5: "民族关系",
-  },
-  49: { 0: "道路、任务与建设节奏", 3: "民主、法制与党的领导", 5: "对外开放" },
-  64: { 0: "领导力量与基本途径", 2: "四项基本原则", 7: "立足点与奋斗目标" },
-  69: { 0: "构想的提出与历史背景", 4: "基本内容" },
-  73: { 0: "先进文化的内涵", 4: "四个大力倡导" },
-  77: {
-    0: "领导核心与建设重点",
-    3: "思想与组织建设",
-    10: "作风建设与群众联系",
-    15: "立场、宗旨与反腐败",
-  },
-};
 const standaloneTitles =
   /^(三层意思|两个结合|论述分析（两个坚持）|初步形成：|成熟：|关于统一战线：|两类不同性质的矛盾：|祖国统一：|加强和改进党的作风建设|.{3,28}[pP]\d+)$/;
 function prose(v, i) {
-  const { text, refs } = v.review.rows[i],
-    sub = subheads[v.id]?.[i];
+  const { text, refs } = v.review.rows[i];
   const numbered = text.match(/^([a-z]|\d{1,2})\.\s*/);
   const clean = numbered ? text.slice(numbered[0].length) : text;
   const prefix = refs[0]?.startsWith("m") ? clean.match(/^(.+?)　(.+)$/) : clean.match(/^([^：:　。；，]{1,15})[：:　](.+)$/);
   const date = clean.match(/^(\d{4})：(.*)$/);
   const title =
     (standaloneTitles.test(clean) && !/：.+[pP]\d+$/.test(clean)) ||
-    (sub &&
+    (!numbered &&
       (/[:：]$/.test(clean) ||
         [
           "对农业的社会主义改造",
@@ -550,7 +525,7 @@ function prose(v, i) {
           emphasize(prefix[2], v.id, i)
         : emphasize(clean, v.id, i)) +
       "</span>";
-  return { kind, body, heading: sub && !title ? sub : "" };
+  return { kind, body };
 }
 function studyButton(k, i, body, kind, copy = false) {
   const id = k + "-" + i;
@@ -636,27 +611,27 @@ function tableRow(k, i, cells, point) {
 }
 // Mixed-source cards keep their original row IDs for recitation and progress.
 const mapTopics = {
-  "01":["延安整风与马克思主义中国化的共识","提出、共识、阐述","六届六中全会提出命题，延安整风推动全党形成共识，七大进一步阐述。"],
-  "02":["马克思主义中国化时代化的必要性与可能性","理论、实践、文化","理论要发展，实践要解决中国问题。再从文化契合性说明为什么能够结合。"],
-  "13":["毛泽东思想活的灵魂的概括依据","决议定概括","先记十一届六中全会，再记贯穿各个组成部分的立场、观点、方法。"],
-  "22":["革命各阶段的主要对象","北洋、新军阀、日本、国民党反动派","依次对应大革命、土地革命、抗日战争和解放战争。"],
-  "23":["农民问题与民族资产阶级的两面性","农民主力，民族资产阶级有两面性","先区分领导力量和主力军，再说明民族资产阶级的革命性与妥协性。"],
-  "24":["无产阶级的特点与领导权的实现","先讲优势，再讲途径","从阶级特点说明为什么能领导，再从联盟、独立自主、武装和党建说明怎样领导。"],
-  "25":["民主革命的两个步骤与两种错误观点","准备与趋势，混淆与割裂","先辨新旧民主革命，再说明民主革命和社会主义革命之间的区别与联系。"],
-  "28":["新民主主义文化的指导思想","指导思想看共产主义","区分文化的指导思想与民族的、科学的、大众的文化特征。"],
-  "2a":["人民军队建设与党的建设经验","党指挥枪，思想建党","军队建设记领导原则、宗旨和战略战术。党的建设记思想、组织、作风和政治路线。"],
-  "2b":["统一战线形成的条件与两个联盟","先看条件，再分联盟","从阶级结构和革命特点说明联合的必要性，再按是否属于劳动人民区分两个联盟。"],
-  "30":["新民主主义社会的经济成分","国营、合作、个体、私资、国家资本","五种经济形式中，合作社经济和国家资本主义经济具有过渡性质。分别记住个体经济和私人资本主义经济向哪里过渡。"],
-  "39":["制度确立对生产力、人民和世界的影响","生产力、人民、世界、理论","先讲国内经济和政治变化，再讲世界影响和对科学社会主义的贡献。"],
-  "48":["改革开放前后两个历史时期的关系","前期积累，后期发展","先说明两个时期相互联系又有重大区别，再说明前期为后期提供了哪些条件，后期如何坚持、改革和发展。"],
-  "50":["和平问题与发展问题","东西和平，南北发展","和平问题涉及东西关系，发展问题涉及南北关系，核心是南北问题。"],
-  "61":["邓小平理论首要的基本的理论问题","立足国情，把握本质","从中国的基本国情出发，进一步认识社会主义的本质。"],
-  "62":["社会主义的两条原则","公有制为主体，共同富裕","一条讲所有制结构，另一条讲发展目标。"],
-  "64":["党的基本路线奋斗目标的变化","十七加和谐，十九添美丽","对照两次党代会的表述，注意十九大还提出建成社会主义现代化强国。"],
-  "74":["社会主义市场经济的配套制度","所有制、企业、分配、保障","先讲基本经济制度和企业改革，再讲收入分配和社会保障。"],
-  "76":["依法治国的内涵和意义","主体、依据、意义","先答党领导人民依据什么管理事务，再从经济、文明和长治久安说明意义。"],
-  "83":["科学发展观的基本要求与根本方法","全面看领域，协调看关系，可持续看长远","根本方法是统筹兼顾。五个统筹依次从城乡、区域、经济社会、人与自然、国内发展和对外开放展开。"],
-  "86":["社会主义和谐社会的六项总要求","民主公平诚信，活力安定和谐","按制度与价值、社会状态、人与自然三个层次展开六项要求。"],
+  "01":["延安整风与马克思主义中国化的共识", "六届六中提命题", "延安整风成共识", "七大报告再阐述"],
+  "02":["马克思主义中国化时代化的必要性与可能性", "理论要发展", "实践要解题", "文化能契合"],
+  "13":["毛泽东思想活的灵魂的概括依据", "八一六中作决议", "立场观点和方法", "实事求是群众路线", "独立自主贯始终"],
+  "22":["革命各阶段的主要对象", "大革命打北洋", "土地革命打新军阀", "抗战反日本帝国主义", "解放战争反国民党反动派"],
+  "23":["农民问题与民族资产阶级的两面性", "农民是主力，工农结联盟", "民族资产阶级有两面", "受压迫要革命", "有联系易妥协"],
+  "24":["无产阶级的特点与领导权的实现", "三重压迫，集中分布", "联系农民，革命彻底", "关键工农联盟", "策略独立自主", "武装是支柱，党建是保证"],
+  "25":["民主革命的两个步骤与两种错误观点", "五四分新旧，革命分两步", "民主作准备，社会主义是趋势", "一次论混淆，二次论割裂"],
+  "28":["新民主主义文化的指导思想", "共产主义思想指导", "民族反压迫，科学反迷信", "大众为人民"],
+  "2a":["人民军队建设与党的建设经验", "党指挥枪，为人民服务", "战略战术要正确", "思想在先，组织集中", "理论联系实际，密切联系群众", "批评与自我批评", "党建紧扣政治路线"],
+  "2b":["统一战线形成的条件与两个联盟", "两头小，中间大", "革命艰苦须联合", "矛盾多，联合有可能", "劳动者联盟以工农为基础", "非劳动者联盟重在民族资产阶级"],
+  "30":["新民主主义社会的经济成分", "国营、合作、个体", "私人资本、国家资本", "五种里面两过渡", "个体经合作走向集体", "私资经国家资本走向国营"],
+  "39":["制度确立对生产力、人民和世界的影响", "人民当家作主", "生产力得解放", "世界格局有变化", "科学社会主义添经验"],
+  "48":["改革开放前后两个历史时期的关系", "前期积累打基础", "后期坚持、改革、发展", "前后有别又相连", "不能相互否定"],
+  "50":["和平问题与发展问题", "东西讲和平", "南北讲发展", "南北问题是核心"],
+  "61":["邓小平理论首要的基本的理论问题", "什么是社会主义", "认清本质", "怎样建设社会主义", "立足初级阶段"],
+  "62":["社会主义的两条原则", "公有制为主体", "先富带动后富", "最终共同富裕"],
+  "64":["党的基本路线奋斗目标的变化", "十三大富强民主文明", "十七大添和谐", "十九大添美丽", "现代化国家变强国"],
+  "74":["社会主义市场经济的配套制度", "所有制两毫不动摇", "企业改革建制度", "分配按劳为主体", "保障养老医疗失业低保"],
+  "76":["依法治国的内涵和意义", "党领导，人民管", "依宪依法治国事", "治国基本方略", "市场需要，文明标志", "长治久安有保障"],
+  "83":["科学发展观的基本要求与根本方法", "全面看领域", "协调看关系", "持续看长远", "统筹城乡和区域", "经济社会、人与自然", "国内发展与对外开放"],
+  "86":["社会主义和谐社会的六项总要求", "民主法治，公平正义", "诚信友爱，充满活力", "安定有序", "人与自然和谐相处"],
 };
 const mapRow = r => r.refs[0]?.startsWith("m");
 const lectureRow = r => !r.label.includes("时间线");
@@ -665,9 +640,9 @@ function chapterMapKeys(c) {
 }
 function mapEntry(k) {
   const v=C[k], [title,...hints]=mapTopics[k];
-  const number=chapter(v.c).length+chapterMapKeys(v.c).indexOf(k)+1;
+
   return `<section class="note proseNote" id="n${k}m" data-anchor="n${k}m">
-    <div class="row"><h3><span class="topicNo">${pad(number)}</span>${title}</h3></div>
+    <div class="row"><h3>导图补充 · ${title}</h3></div>
     <div class="noteGrid"><div class="lines">${lectureBody(k,null,true)}</div>
     ${reviewMargin(v,hints)}</div><div class="noteActions">
     ${btn("reveal:"+k+"m","逐条背诵","","layers")}
@@ -689,7 +664,7 @@ function tableSources(refs) {
     "</div>"
   );
 }
-function lectureBody(k, limit = null, mapOnly = false) {
+function lectureBody(k, limit = null, mapOnly = false, source = null) {
   const v = C[k],
     interactive = limit === null,
     point = interactive ? studyButton : answerPoint,
@@ -728,6 +703,8 @@ function lectureBody(k, limit = null, mapOnly = false) {
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (interactive) {
+      // Card 40 spans two separate PDF headings. Keep the original study indices.
+      if (source && k==="40" && !source.items.some(([key,text])=>key===k && text===r.text)) continue;
       if (!lectureRow(r)) continue;
       const mixed = rows.some(x=>lectureRow(x) && !mapRow(x));
       if (mapOnly !== (mixed && !!mapRow(r))) continue;
@@ -770,11 +747,7 @@ function lectureBody(k, limit = null, mapOnly = false) {
       i += dates.length - 1;
       continue;
     }
-    const { heading } = prose(v, i);
-    html +=
-      rowSource(v, i) +
-      (heading ? '<h4 class="topicPart">' + heading + "</h4>" : "") +
-      notePoint(k, i, point);
+    html += rowSource(v, i) + notePoint(k, i, point);
   }
   return html;
 }
@@ -821,21 +794,18 @@ function soulTable(keys, limit = null) {
     tableSources(["p4"]) +
     gridTable(sourceCells(6, 1), body, "soul", "活的灵魂三个方面");
   return interactive
-    ? '<section class="soulBlock"><h3>活的灵魂 · 三个方面对照</h3>' +
+    ? '<section class="soulBlock">' +
         table +
         "</section>"
     : table;
 }
 function chapterNotes(s) {
-  const soul = s.keys.filter((k) => soulKeys.includes(k));
-  return (
-    outlineBlock(s.c) +
-
-    s.keys
-      .map((k) =>
-        soul.includes(k) ? (k === soul[0] ? soulTable(soul) : "") : note(k),
-      )
-      .join("") +
-    chapterMapKeys(s.c).filter(k=>s.keys.includes(k)).map(mapEntry).join("")
-  );
+  return outlineBlock(s.c) + lectureSections(s.keys).map(({source,members,title,anchor})=>{
+    if (!source) return note(anchor,null,title);
+    const soul = members.filter(k=>soulKeys.includes(k));
+    const body = members.map(k=>soul.includes(k)
+      ? (k===soul[0] ? soulTable(soul) : "")
+      : note(k,source,"")).join("");
+    return '<section id="n'+anchor+'" class="pdfSection"><h3>'+esc(title)+'</h3>'+body+'</section>';
+  }).join("") + chapterMapKeys(s.c).filter(k=>s.keys.includes(k)).map(mapEntry).join("");
 }
