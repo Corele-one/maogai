@@ -298,6 +298,13 @@ function contents() {
     })
     .join("");
 }
+function readingAid(a) {
+  if (!a || pureSession) return "";
+  return (a.image ? '<figure class="bookPlate"><img alt="' + esc(a.title) +
+      '" src="data:image/png;base64,' + book.plates[a.image] +
+      '"><figcaption><strong>' + esc(a.title) + '</strong>　' +
+      esc(a.caption) + '</figcaption></figure>' : "");
+}
 function bookNotes() {
   return (
     '<div class="endpaper"><p>本书跨越一九二五至二〇二四年。人物、私下谈话、书信、录音及永顺织布厂、塘桥湾均属虚构。历史文献只用于核对背景，人物的回忆有时彼此冲突。</p>' +
@@ -378,11 +385,14 @@ function historyPage() {
           (p[0] === "＊" ? ' class="break"' : "") +
           ">" +
           join(
-            p.map((t) =>
+            (c.aids?.[i]?.chunks || p).map((t) =>
               typeof t === "string"
                 ? esc(t)
                 : pureSession
                   ? esc(t.quote)
+                  : t.meaning
+                    ? '<span class="wordInk" role="button" tabindex="0" aria-haspopup="dialog" data-meaning="' +
+                      esc(t.meaning) + '">' + esc(t.quote) + '</span>'
                   : '<span class="ripple" role="button" tabindex="0" aria-haspopup="dialog" id="ink-' +
                     t.id +
                     '">' +
@@ -390,7 +400,7 @@ function historyPage() {
                     "</span>",
             ),
           ) +
-          "</p>",
+          "</p>" + readingAid(c.aids?.[i]),
       ),
     ) +
     (next ? "" : '<div class="fin">全书完</div>') +
@@ -405,15 +415,16 @@ function historyPage() {
   );
 }
 function explainInk(el) {
+  const meaning = el.dataset.meaning;
   const note = book.notes[el.id.slice(4)];
   el.focus({ preventScroll: true });
   popup(
     "随文注释",
     '<div class="inkSheet"><blockquote>' +
       esc(el.textContent) +
-      "</blockquote>" + note.keys.map(novelReview).join("") +
+      "</blockquote>" + (meaning ? "<p>" + esc(meaning) + "</p>" : note.keys.map(novelReview).join("") +
       '<details class="storyContext"><summary>故事与理论</summary><p>' +
-      esc(note.text) + "</p></details>" +
+      esc(note.text) + "</p></details>") +
       "</div>",
   );
   modal.setAttribute("aria-label", "随文注释");
@@ -427,10 +438,10 @@ function explainInk(el) {
   );
 }
 document.querySelector("main").addEventListener("click", (e) => {
-  if (e.target.matches(".ripple")) explainInk(e.target);
+  if (e.target.matches(".ripple, .wordInk")) explainInk(e.target);
 });
 document.querySelector("main").addEventListener("keydown", (e) => {
-  if (e.target.matches(".ripple") && ["Enter", " "].includes(e.key)) {
+  if (e.target.matches(".ripple, .wordInk") && ["Enter", " "].includes(e.key)) {
     e.preventDefault();
     e.stopPropagation();
     explainInk(e.target);
@@ -450,7 +461,7 @@ function novelAction(a, x) {
     case "marks":
       popup(
         "本章知识点",
-        "<p>点击红色波浪线查看知识解释。选择下方原句可定位到正文。</p>" +
+        "<p>点击正文波浪线查看知识点或词义。这里仅列知识点。选择下方原句可定位到正文。</p>" +
           [...main.querySelectorAll(".ripple")]
             .map((el) => btn("jumpInk:" + el.id, esc(el.textContent), "entry"))
             .join(""),

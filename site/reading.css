@@ -605,13 +605,14 @@ dialog:has(.facsimile) {
   color: #a08762;
   margin: 2em auto;
 }
-.ripple {
+.wordInk, .ripple {
   cursor: pointer;
   background: transparent;
   text-decoration: underline wavy #b23c24 2px;
   text-decoration-skip-ink: none;
   text-underline-offset: 0.27em;
 }
+.wordInk:hover, .wordInk:focus-visible,
 .ripple:hover,
 .ripple:focus-visible {
   background: transparent;
@@ -711,7 +712,7 @@ body:has(dialog[open] .inkSheet) {
   letter-spacing: 0.6em;
   font-size: 15px;
 }
-.ripple {
+.wordInk, .ripple {
   scroll-margin: 80px;
 }
 @media (max-width: 460px) {
@@ -1561,3 +1562,11 @@ dialog:has(.novelReview .studyTable) {width:min(940px,94vw)}
 }
 .manuscript .branchPart + .branchPart {margin-top:.55em}
 .manuscript .noteGrid:not(:has(.reviewHint)) {display:block}
+
+article .bookPlate {
+  margin: .45em 0 1.4em;
+  font-size: .81em;
+  line-height: 1.7;
+  text-indent: 0;
+}
+article .bookPlate img {width:100%; display:block; margin-bottom:.65em}
