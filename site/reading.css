@@ -1567,3 +1567,5 @@ article .bookPlate {
 article .bookPlate img {width:100%; display:block; margin-bottom:.65em}
 .pdfSection > h3 {margin:1.5em 0 .4em;font-size:1.45rem;line-height:1.5}
 .pdfSection > .proseNote {margin-top:0;padding-top:.5rem;border-top:0}
+.conditions .conditionItem {display:list-item;list-style:disc outside;margin-left:1.1em}
+.conditions .conditionItem + .conditionItem {margin-top:.4em}

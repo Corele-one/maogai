@@ -491,14 +491,14 @@ function prose(v, i) {
             : "normal";
   let body;
   if (title)
-    body = esc(clean.replace(/[:：]$/, "")).replace(
+    body = esc(numbered ? text : clean).replace(
       /([pP]\d+)$/,
       " <sup>$1</sup>",
     );
   else if (date)
     body =
       "<time>" +
-      date[1] +
+      date[1] + "：" +
       "</time><span>" +
       emphasize(date[2], v.id, i) +
       "</span>";
@@ -516,12 +516,12 @@ function prose(v, i) {
         .join("");
   else
     body =
-      (numbered ? "<i>" + numbered[1] + "</i>" : "") +
+      (numbered ? "<i>" + numbered[0].trim() + "</i>" : "") +
       "<span>" +
       (prefix
         ? "<strong>" +
           esc(prefix[1]) +
-          "</strong> " +
+          "</strong>" + esc(clean[prefix[1].length]) +
           emphasize(prefix[2], v.id, i)
         : emphasize(clean, v.id, i)) +
       "</span>";
@@ -664,6 +664,13 @@ function tableSources(refs) {
     "</div>"
   );
 }
+// PDF pp. 4–5 use separate bullets in these two table cells.
+function conditionCell(text, i) {
+  const value = text.slice(text.indexOf("　")+1);
+  if (i!==1 && i!==3) return emphasize(value,"20",i);
+  const items = i===1 ? value.split("；") : value.split(/(?<=，)(?=从根本上|为建设富强)/);
+  return items.map(item=>'<span class="conditionItem">'+emphasize(item,"20",i)+'</span>').join("");
+}
 function lectureBody(k, limit = null, mapOnly = false, source = null) {
   const v = C[k],
     interactive = limit === null,
@@ -686,7 +693,7 @@ function lectureBody(k, limit = null, mapOnly = false, source = null) {
                 point(
                   k,
                   i,
-                  emphasize(r.text.split("　").slice(1).join("　"), k, i),
+                  conditionCell(r.text, i),
                   "tablePoint",
                 ) +
                 "</td>",
@@ -703,6 +710,8 @@ function lectureBody(k, limit = null, mapOnly = false, source = null) {
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (interactive) {
+      // The table below already displays all three row labels.
+      if (source?.no===6 && k==="13" && i===1) continue;
       // Card 40 spans two separate PDF headings. Keep the original study indices.
       if (source && k==="40" && !source.items.some(([key,text])=>key===k && text===r.text)) continue;
       if (!lectureRow(r)) continue;
