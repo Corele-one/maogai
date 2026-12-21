@@ -58,7 +58,8 @@ const esc = (x) =>
     .replaceAll('"', "&quot;");
 const pad = (i) => String(i).padStart(2, "0"),
   join = (a) => a.join("");
-const labels = ["知识背诵", "历史小说", "章节题库", "模拟考试", "思维导图"],
+const labels = ["知识背诵", "章节题库", "模拟考试", "思维导图"],
+  navPages = [0, 2, 3, 4],
   marks = ["未掌握", "模糊", "已掌握"];
 const key = "maogai.study.v1";
 const initial = {
@@ -127,6 +128,7 @@ function paint() {
 }
 function render(reset = false, target) {
   if(db.view==="revision")db.view="notes";
+  if (db.page === 1) db.page = 0;
   if (db.page !== 4) closeReadingMap();
   modal.close();
   $("header").innerHTML =
@@ -136,10 +138,10 @@ function render(reset = false, target) {
     join(
       labels.map((l, i) =>
         btn(
-          "nav:" + i,
+          "nav:" + navPages[i],
           l,
-          db.page == i ? "on" : "",
-          ["layers", "time", "pen", "sheet", "list"][i],
+          db.page == navPages[i] ? "on" : "",
+          ["layers", "time", "pen", "sheet"][i],
         ),
       ),
     ) +
