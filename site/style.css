@@ -1095,3 +1095,31 @@ textarea {
 }
 .explanation .context strong { font-size: 1.04em; }
 .explanation .context p { margin-top: 5px; }
+.optionReview {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.optionReview dl { margin: 6px 0 14px; }
+.optionReviewRow {
+  margin: 8px 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 11px 13px;
+  border-radius: 8px;
+  line-height: 1.65;
+}
+.optionReviewRow dt {
+  display: grid;
+  grid-template-columns: 1.3em minmax(0, 1fr) auto;
+  gap: 6px;
+  font-weight: 600;
+}
+.optionReviewRow small {
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 400;
+  padding-top: 3px;
+}
+.optionReviewRow dd { margin: 5px 0 0 calc(1.3em + 6px); color: #514e47; }
+.optionReviewRow.picked { border-color: #c98672; }
+.optionReviewRow.picked small, .optionReviewRow.picked b { color: var(--red); }

@@ -614,6 +614,22 @@ function practice() {
 const alpha = (i) => String.fromCharCode(65 + i);
 const max = (q) => rules[q.t][1];
 const answered = (d) => Boolean(d?.val?.trim());
+function optionReview(q, d) {
+  if (q.t > 1 || typeof optionNotes === "undefined") return "";
+  const notes = optionNotes[q.id];
+  if (!notes) return "";
+  const rows = q.opts.map((text, index) => {
+    const letter = alpha(index);
+    if (q.ans.includes(letter) || !notes[letter]) return "";
+    const picked = d.val?.includes(letter);
+    return '<div class="optionReviewRow' + (picked ? ' picked' : '') +
+      '" data-letter="' + letter + '"><dt><b>' + letter + '</b><span>' +
+      esc(text) + '</span><small>' + (picked ? "你误选了" : "本题不选") +
+      '</small></dt><dd>' + esc(notes[letter]) + '</dd></div>';
+  });
+  return '<section class="optionReview"><strong>选项辨析</strong><dl>' +
+    join(rows) + '</dl></section>';
+}
 function question(q, d, isExam) {
   const locked = isExam ? !!current().end : !!d.lock;
   const background = locked && typeof questionBackground !== "undefined"
@@ -724,6 +740,7 @@ function question(q, d, isExam) {
   }
   html +=
     '<div class="explanation"><b>参考解析</b><p>' + annotate(q.note) + "</p>" +
+    optionReview(q, d) +
     (background ? '<div class="context"><strong>' + annotate(topic) +
       "</strong><p>" + annotate(example) + "</p></div>" : "") +
     btn("lesson:" + lesson.id, "相关讲义 · " + names[lesson.c] + " " + esc(lesson.title), "quiet", "book") +
@@ -1006,7 +1023,7 @@ function archive() {
           ),
         ),
       ) +
-      "<h4>键盘</h4><p>← → 翻页　H 提示　Enter 逐条　空格显示答案　1 / 2 / 3 自评　A–E 选项　/ 搜索</p>",
+      "<h4>键盘</h4><p>← → 翻页　H 提示　Enter 逐条　空格显示答案　1 / 2 / 3 自评　A–F 选项　/ 搜索</p>",
   );
 }
 function search(term = "") {
@@ -1493,7 +1510,7 @@ document.addEventListener("keydown", (e) => {
               0,
               Math.min(papers[current().p].length - 1, current().i + n),
             );
-    if (/^[a-e]$/.test(k)) a = "opt:" + k.toUpperCase();
+    if (/^[a-f]$/.test(k)) a = "opt:" + k.toUpperCase();
     if (k === "enter" && db.page === 2) a = "submit";
   }
   if (a) {
