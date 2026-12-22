@@ -673,7 +673,7 @@ function question(q, d, isExam) {
         ? ""
         : btn("submit", subj ? "查看参考答案" : "提交答案", "primary"))
     );
-  const card = C[q.k];
+  const card = C[q.k], lesson = C[q.lesson || q.k];
   html +=
     '<div class="solution"><h4>' +
     (subj
@@ -717,13 +717,14 @@ function question(q, d, isExam) {
       "</select> / " +
       score +
       "</label>";
-  } else if (card)
-    html +=
-      "<p><b>易错辨析　</b>" +
-      (q.note || card.keys) +
-      "</p><p>" +
-      card.points.join(" ") +
-      "</p>";
+  }
+  html +=
+    '<div class="explanation"><b>参考解析</b><p>' + esc(q.note) + "</p>" +
+    btn("lesson:" + lesson.id, "相关讲义 · " + names[lesson.c] + " " + esc(lesson.title), "quiet", "book") +
+    "</div>";
+  if (card && !subj)
+    html += "<details><summary>展开考点回顾</summary><p>" +
+      card.points.join("</p><p>") + "</p></details>";
   html +=
     '<p class="dim">' +
     q.src +
@@ -739,9 +740,8 @@ function question(q, d, isExam) {
   return (
     html +
     '</div><div class="toolbar wrap">' +
-    (card ? btn("lesson:" + q.k, card.title, "", "book") +
-    btn("story:" + storyFor(q.k).c, "背景史文", "quiet", "time") +
-    btn("source:" + q.k, "资料来源", "quiet") : btn("lesson:" + chapter(q.c)[0].id, "查看章节讲义", "", "book")) +
+    (card ? btn("story:" + storyFor(q.k).c, "背景史文", "quiet", "time") +
+    btn("source:" + q.k, "资料来源", "quiet") : "") +
     btn("wrong:" + q.id, db.wrong[q.id] ? "移出错题" : "加入错题", "quiet") +
     "</div>"
   );
