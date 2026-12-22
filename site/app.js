@@ -4,7 +4,8 @@ const {
   stories: S,
   chapters,
   names,
-  Q,
+  Q: bank,
+  legacyQ = {},
   types,
   papers,
   rules,
@@ -14,7 +15,9 @@ const {
   outline,
 } = DATA;
 const cards = Object.values(C).sort((a, b) => a.id.localeCompare(b.id)),
-  qs = Object.values(Q);
+  Q = { ...legacyQ, ...bank },
+  qs = Object.values(bank);
+const typeName = q => q.t === 4 && !C[q.k] ? "计算题" : types[q.t];
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   modal = $("dialog");
@@ -247,7 +250,7 @@ const tags = (v) =>
   (v.must ? '<b class="gold">大纲掌握</b>' : "") +
   (db.m[v.id] != null ? '<b class="jade">' + marks[db.m[v.id]] + "</b>" : "") +
   "</div>";
-const related = (k) => qs.filter((q) => q.k === k);
+const related = (k) => Object.values(Q).filter((q) => q.k === k);
 function storyFor(k) {
   return (
     S.find((s) => s.c == k[0] && s.links.includes(k)) ||
@@ -532,7 +535,7 @@ function timeline(s) {
 const modes = ["全部练习", "错题本", "收藏夹", "未做题"];
 function pool() {
   if (activeList) return activeList.map((id) => Q[id]);
-  return qs.filter(
+  return (db.mode === 1 || db.mode === 2 ? Object.values(Q) : qs).filter(
     (q) =>
       (db.pc < 0 || q.c === db.pc) &&
       (db.type < 0 || q.t === db.type) &&
@@ -571,7 +574,7 @@ function practice() {
   const tabs =
     '<div class="toolbar wrap">' +
     join(
-      ["全部题型", ...types].map((v, i) =>
+      ["全部题型", ...types.slice(0, 4), "计算题 / 材料题"].map((v, i) =>
         btn(
           "type:" + (i - 1),
           v,
@@ -619,7 +622,7 @@ function question(q, d, isExam) {
     "<small>" +
     names[q.c] +
     "　/　" +
-    types[q.t] +
+    typeName(q) +
     "　·　" +
     ["", "基础", "进阶", "综合"][q.level] +
     (isExam ? "　·　" + max(q) + " 分" : "") +
@@ -682,11 +685,13 @@ function question(q, d, isExam) {
         (esc(d.val) || "未答")) +
     "</h4>";
   if (subj) {
-    const n = q.ans.length,
+    if (!Array.isArray(q.ans)) html += '<p class="prompt">' + esc(q.ans) + '</p>';
+    const points = Array.isArray(q.ans) ? q.ans : [],
+      n = points.length,
       score = max(q);
     html +=
       join(
-        q.ans.map(
+        points.map(
           (v, i) =>
             "<p><b>" +
             (i + 1) +
@@ -697,7 +702,7 @@ function question(q, d, isExam) {
             "</p>",
         ),
       ) +
-      '<p class="dim">按各点完整性自行给分，可给部分分。材料题每问可按观点、材料和推理各 2 分。</p><label>我的自评分　<select id="score"><option value="">待评</option>' +
+      '<p class="dim">' + (card ? "按各点完整性自行给分，可给部分分。材料题每问可按观点、材料和推理各 2 分。" : "请对照参考答案自行评分。") + '</p><label>我的自评分　<select id="score"><option value="">待评</option>' +
       join(
         Array.from(
           { length: score + 1 },
@@ -712,7 +717,7 @@ function question(q, d, isExam) {
       "</select> / " +
       score +
       "</label>";
-  } else
+  } else if (card)
     html +=
       "<p><b>易错辨析　</b>" +
       (q.note || card.keys) +
@@ -734,9 +739,9 @@ function question(q, d, isExam) {
   return (
     html +
     '</div><div class="toolbar wrap">' +
-    btn("lesson:" + q.k, card.title, "", "book") +
+    (card ? btn("lesson:" + q.k, card.title, "", "book") +
     btn("story:" + storyFor(q.k).c, "背景史文", "quiet", "time") +
-    btn("source:" + q.k, "资料来源", "quiet") +
+    btn("source:" + q.k, "资料来源", "quiet") : btn("lesson:" + chapter(q.c)[0].id, "查看章节讲义", "", "book")) +
     btn("wrong:" + q.id, db.wrong[q.id] ? "移出错题" : "加入错题", "quiet") +
     "</div>"
   );
@@ -956,7 +961,7 @@ function archive() {
       " / " +
       cards.length +
       "　·　练习 " +
-      count(db.done) +
+      qs.filter(q => db.done[q.id]).length +
       " / " +
       qs.length +
       "　·　错题 " +
@@ -1200,7 +1205,7 @@ function run(action) {
           pool().map((q, j) =>
             btn(
               "pick:" + q.id,
-              j + 1 + " · " + types[q.t] + "　" + esc(q.q),
+              j + 1 + " · " + typeName(q) + "　" + esc(q.q),
               "entry",
             ),
           ),
@@ -1241,7 +1246,14 @@ function run(action) {
             ? v.replace(x, "")
             : (v + x).split("").sort().join("")
           : x;
-      break;
+      main.querySelectorAll(".options button").forEach((button, index) => {
+        const selected = d.val.includes(alpha(index));
+        button.classList.toggle("chosen", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+      save();
+      updateProgress();
+      return;
     }
     case "submit": {
       const [q, d] = context();
@@ -1303,7 +1315,8 @@ function run(action) {
       "filter",
     ].includes(a),
   );
-  if (a === "submit") $(".solution")?.scrollIntoView({ block: "nearest" });
+  if (a === "submit") $(".solution h4")?.scrollIntoView({ block: "nearest" });
+  if (["move", "pick", "retry"].includes(a)) $(".quiz")?.scrollIntoView();
   if (a === "all") $(".recall .sharedAnswer")?.scrollIntoView({block:"start"});
   if (a === "point") {
     const item = $('.recall .line[data-point="'+(shown-1)+'"]');
