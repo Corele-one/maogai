@@ -616,6 +616,10 @@ const max = (q) => rules[q.t][1];
 const answered = (d) => Boolean(d?.val?.trim());
 function question(q, d, isExam) {
   const locked = isExam ? !!current().end : !!d.lock;
+  const background = locked && typeof questionBackground !== "undefined"
+    ? questionBackground.get(q.id) : "";
+  const [topic, example] = (background || "").split("\n");
+  const annotate = background ? reviewMarkup(q, background) : esc;
   const subj = q.t >= 3,
     ok = q.ans === d.val;
   let html =
@@ -627,8 +631,8 @@ function question(q, d, isExam) {
     ["", "基础", "进阶", "综合"][q.level] +
     (isExam ? "　·　" + max(q) + " 分" : "") +
     "</small>";
-  if (q.material) html += '<div class="material">' + q.material + "</div>";
-  html += '<h3 class="prompt">' + esc(q.q) + "</h3>";
+  if (q.material) html += '<div class="material">' + annotate(q.material) + "</div>";
+  html += '<h3 class="prompt">' + annotate(q.q) + "</h3>";
   if (subj)
     html +=
       '<textarea data-q="' +
@@ -719,7 +723,9 @@ function question(q, d, isExam) {
       "</label>";
   }
   html +=
-    '<div class="explanation"><b>参考解析</b><p>' + esc(q.note) + "</p>" +
+    '<div class="explanation"><b>参考解析</b><p>' + annotate(q.note) + "</p>" +
+    (background ? '<div class="context"><strong>' + annotate(topic) +
+      "</strong><p>" + annotate(example) + "</p></div>" : "") +
     btn("lesson:" + lesson.id, "相关讲义 · " + names[lesson.c] + " " + esc(lesson.title), "quiet", "book") +
     "</div>";
   if (card && !subj)

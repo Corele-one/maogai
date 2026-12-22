@@ -1085,3 +1085,13 @@ textarea {
   white-space: normal;
 }
 .explanation svg { flex-shrink: 0; }
+.quiz mark, .explanation mark, .material mark, .prompt mark {
+  color: inherit;
+  background: linear-gradient(transparent 63%, #efd49d 63%);
+}
+.explanation .context {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.explanation .context strong { font-size: 1.04em; }
+.explanation .context p { margin-top: 5px; }
