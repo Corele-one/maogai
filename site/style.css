@@ -1123,3 +1123,51 @@ textarea {
 .optionReviewRow dd { margin: 5px 0 0 calc(1.3em + 6px); color: #514e47; }
 .optionReviewRow.picked { border-color: #c98672; }
 .optionReviewRow.picked small, .optionReviewRow.picked b { color: var(--red); }
+
+.explanation .reviewCue {
+  color: var(--dark);
+  font-weight: 600;
+  margin-top: 6px;
+}
+.explanation .distinction {
+  margin: 12px 0 18px;
+  background: #f0ecdf;
+  padding: 12px 15px;
+  border-radius: 6px;
+}
+.distinction b { color: #804225; margin-right: 6px; }
+.explanation details.conceptList, .explanation details.context {
+  margin: 12px 0;
+  border: none;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  padding: 0;
+}
+.explanation details summary {
+  font-weight: 600;
+  padding: 12px 0;
+  line-height: 1.6;
+  cursor: pointer;
+  white-space: normal;
+}
+.conceptList ol { padding-left: 1.7em; margin: 0; }
+.conceptList li { padding: 0 0 13px .2em; line-height: 1.75; }
+.conceptList li::marker { font-weight: 700; color: var(--red); }
+.conceptList li div { margin-top: 3px; color: #514e47; }
+.pointOption {
+  display: inline-block;
+  margin-left: 6px;
+  font-weight: 500;
+  font-size: 12px;
+  padding: 0 6px;
+  border: 1px solid #d6c7ad;
+  border-radius: 4px;
+  color: #704e27;
+}
+.conceptList a { font-size: 14px; }
+.conceptList ol { list-style: decimal; }
+.conceptList li { margin-bottom: 0; }
+.conceptList li::before { content: none; }
+.explanation .optionMore { margin: 6px 0 0; border: 0; background: none; padding: 0; }
+.explanation .optionMore summary { font-size: 14px; color: #78532d; padding: 4px 0; }
+.optionMore .conceptList li { font-size: 15px; }

@@ -614,6 +614,30 @@ function practice() {
 const alpha = (i) => String.fromCharCode(65 + i);
 const max = (q) => rules[q.t][1];
 const answered = (d) => Boolean(d?.val?.trim());
+function conceptReview(q, guide, extra = false) {
+  if (!guide) return "";
+  const { title, comparison, points } = guide;
+  const letters = extra ? "" : guide.letters;
+  const rows = points.map(([name, body], i) => {
+    const letter = letters[i];
+    const badge = letter && letter !== "-"
+      ? '<span class="pointOption">对应 ' + letter + ' 项</span>' : "";
+    return '<li><strong>' + esc(name) + '</strong>' + badge +
+      '<div>' + esc(body) + '</div></li>';
+  });
+  if (extra) return '<details class="optionMore"><summary>展开对照 · ' +
+    esc(title) + '</summary><div class="conceptList"><ol>' + join(rows) +
+    '</ol></div><div>' + esc(comparison) + '</div></details>';
+  const source = {
+    "201": ["中华人民共和国大事记", "https://www.ccdi.gov.cn/yaowen/201909/t20190927_201391.html"],
+    "271": ["党的十五大报告", "https://fuwu.12371.cn/2012/09/27/ARTI1348726215537612.shtml"],
+  }[q.id];
+  return '<div class="distinction"><b>易混辨析</b> ' + esc(comparison) + '</div>' +
+    '<details class="conceptList" open><summary>' + esc(title) + '</summary>' +
+    '<ol>' + join(rows) + '</ol>' +
+    (source ? '<a href="' + source[1] + '" target="_blank" rel="noopener">' +
+      '查阅原文 · ' + source[0] + ' ↗</a>' : '') + '</details>';
+}
 function optionReview(q, d) {
   if (q.t > 1 || typeof optionNotes === "undefined") return "";
   const notes = optionNotes[q.id];
@@ -622,10 +646,15 @@ function optionReview(q, d) {
     const letter = alpha(index);
     if (q.ans.includes(letter) || !notes[letter]) return "";
     const picked = d.val?.includes(letter);
+    const ref = typeof relatedConcepts === "undefined" ? undefined
+      : relatedConcepts.get(text.trim().replace(/^(党的|中共)/, ""));
+    const other = ref && conceptReviews.get(ref);
+    const more = other && other.title !== conceptReviews.get(q.id)?.title
+      ? conceptReview(q, other, true) : "";
     return '<div class="optionReviewRow' + (picked ? ' picked' : '') +
       '" data-letter="' + letter + '"><dt><b>' + letter + '</b><span>' +
       esc(text) + '</span><small>' + (picked ? "你误选了" : "本题不选") +
-      '</small></dt><dd>' + esc(notes[letter]) + '</dd></div>';
+      '</small></dt><dd>' + esc(notes[letter]) + more + '</dd></div>';
   });
   return '<section class="optionReview"><strong>选项辨析</strong><dl>' +
     join(rows) + '</dl></section>';
@@ -634,6 +663,9 @@ function question(q, d, isExam) {
   const locked = isExam ? !!current().end : !!d.lock;
   const background = locked && typeof questionBackground !== "undefined"
     ? questionBackground.get(q.id) : "";
+  const guide = locked && q.t < 2 && typeof conceptReviews !== "undefined"
+    ? conceptReviews.get(q.id) : null;
+  const reverse = guide && /不属于|不正确|不准确|不符|未单列|没有列入|并非/.test(q.q);
   const [topic, example] = (background || "").split("\n");
   const annotate = background ? reviewMarkup(q, background) : esc;
   const subj = q.t >= 3,
@@ -648,7 +680,10 @@ function question(q, d, isExam) {
     (isExam ? "　·　" + max(q) + " 分" : "") +
     "</small>";
   if (q.material) html += '<div class="material">' + annotate(q.material) + "</div>";
-  html += '<h3 class="prompt">' + annotate(q.q) + "</h3>";
+  const prompt = guide
+    ? esc(q.q).replace(esc(guide.cue), '<mark class="cue">$&</mark>')
+    : annotate(q.q);
+  html += '<h3 class="prompt">' + prompt + "</h3>";
   if (subj)
     html +=
       '<textarea data-q="' +
@@ -739,10 +774,16 @@ function question(q, d, isExam) {
       "</label>";
   }
   html +=
-    '<div class="explanation"><b>参考解析</b><p>' + annotate(q.note) + "</p>" +
-    optionReview(q, d) +
-    (background ? '<div class="context"><strong>' + annotate(topic) +
-      "</strong><p>" + annotate(example) + "</p></div>" : "") +
+    '<div class="explanation"><b>参考解析</b>' +
+    (guide ? '<div class="reviewCue">题眼 · <mark>' + esc(guide.cue) + '</mark>' +
+      (reverse ? '<span class="pointOption">反向选择</span>' : '') + '</div>' : '') +
+    '<p>' + annotate(q.note) + '</p>' +
+    conceptReview(q, guide) + optionReview(q, d) +
+    (background ? (guide
+      ? '<details class="context"><summary>延伸理解 · ' + annotate(topic) +
+        '</summary><p>' + annotate(example) + '</p></details>'
+      : '<div class="context"><strong>' + annotate(topic) +
+        '</strong><p>' + annotate(example) + '</p></div>') : "") +
     btn("lesson:" + lesson.id, "相关讲义 · " + names[lesson.c] + " " + esc(lesson.title), "quiet", "book") +
     "</div>";
   if (card && !subj)
