@@ -720,7 +720,7 @@ function diagram() {
       ? btn("map:" + chartCodes[i + 1], "下一图", "", "next")
       : "<span></span>") +
     "</div>" +
-    '<p class="dim">点击带有加减号的节点展开或收起下级分支。拖动画布查看全图。全屏时按 ← → 切图，按 Esc 退出，双击画布切换全图与原大，触屏可双指轻点退出。</p>' +
+    '<p class="dim">点击带有加减号的节点展开或收起下级分支。拖动画布查看全图。全屏时按 ← → 切图，按 Esc 退出，双击要看的位置放大，再双击恢复全图，滚轮可缩放。手机轻点屏幕左、右边缘切换上一图、下一图，双指轻点退出。</p>' +
     '<details class="mapLessons"><summary>相关讲义</summary>' + lessons + '</details></section>'
   );
 }
@@ -728,26 +728,96 @@ function centerTree() {
   const panel = $(".panes");
   panel.scrollTo(0, (panel.scrollHeight - panel.clientHeight) / 2);
 }
-document.addEventListener("dblclick", (event) => {
-  if (!event.target.closest(".mapReading .panes") || event.target.closest("button")) return;
+function zoomReadingMap(x, y, factor) {
+  const panel = $(".panes");
   const board = $(".arbor");
-  studyAction("scale", Number(board.dataset.level) === 100 ? "fit" : "reset");
+  const level = Number(board.dataset.level);
+  const fit = Number(board.dataset.fit);
+  const next = factor
+    ? Math.max(fit, Math.min(300, Math.round(level * factor)))
+    : level > fit ? fit : Math.max(125, fit * 1.5);
+  if (next === level) return;
+  if (next === fit) return fitReadingMap();
+
+  // The tree is centered inside the board, so its origin moves as zoom changes.
+  const origin = document.elementFromPoint(x, y)?.closest(".mapText, .joint, .stem")
+    || board.querySelector(".stem");
+  const before = origin.getBoundingClientRect();
+  board.dataset.level = next;
+  board.style.zoom = next / 100;
+  $(".chartTools output").textContent = next + "%";
+  const after = origin.getBoundingClientRect();
+  const box = panel.getBoundingClientRect();
+  panel.scrollBy(
+    after.left + (x - before.left) * next / level - (factor ? x : box.left + panel.clientWidth / 2),
+    after.top + (y - before.top) * next / level - (factor ? y : box.top + panel.clientHeight / 2),
+  );
+}
+document.addEventListener("dblclick", (e) => {
+  if (e.target.closest(".mapReading .panes") && !e.target.closest("button"))
+    zoomReadingMap(e.clientX, e.clientY);
 });
-// Touch devices without an Escape key can leave with a two-finger tap.
-let mapTouchStart = 0;
+document.addEventListener("wheel", (e) => {
+  if (!e.target.closest(".mapReading .panes") || !e.deltaY || e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  zoomReadingMap(e.clientX, e.clientY, e.deltaY < 0 ? 1.2 : 1 / 1.2);
+}, { passive: false });
+
+let mapGesture, lastMapTap;
 document.addEventListener("touchstart", (e) => {
-  if (e.touches.length === 2 && e.target.closest(".mapReading .panes"))
-    mapTouchStart = performance.now();
+  if (!e.target.closest(".mapReading .panes")) return;
+  if (e.touches.length === 1) {
+    mapGesture = { start: performance.now(), points: [...e.touches] };
+  } else if (mapGesture && e.touches.length === 2) {
+    mapGesture.points = [...e.touches];
+    lastMapTap = null;
+  } else mapGesture = null;
 });
-document.addEventListener("touchend", (e) => {
-  if (!e.touches.length && mapTouchStart) {
-    if (performance.now() - mapTouchStart < 280) closeReadingMap();
-    mapTouchStart = 0;
+document.addEventListener("touchmove", (e) => {
+  if (!mapGesture) return;
+  for (const t of e.touches) {
+    const p = mapGesture.points.find(point => point.identifier === t.identifier);
+    if (!p || Math.hypot(t.clientX - p.clientX, t.clientY - p.clientY) > 10)
+      mapGesture = lastMapTap = null;
+    if (!mapGesture) break;
   }
 });
+document.addEventListener("touchcancel", () => { mapGesture = lastMapTap = null; });
+document.addEventListener("touchend", (e) => {
+  if (e.touches.length || !mapGesture) return;
+  const { start, points } = mapGesture;
+  mapGesture = null;
+  const now = performance.now();
+  if (now - start > 280 || !e.target.closest(".mapReading .panes")) return;
+  if (points.length === 2) {
+    e.preventDefault();
+    return closeReadingMap();
+  }
+  const { clientX: x, clientY: y } = points[0];
+  const edge = Math.min(44, innerWidth * 0.09);
+  const step = x < edge ? -1 : x > innerWidth - edge ? 1 : 0;
+  if (step) {
+    e.preventDefault();
+    lastMapTap = null;
+    const next = chartCodes[chartCodes.indexOf(activeChart()) + step];
+    if (next) run("map:" + next);
+    return;
+  }
+  if (e.target.closest("button")) {
+    lastMapTap = null;
+    return;
+  }
+  if (lastMapTap && now - lastMapTap.time < 330 &&
+      Math.hypot(x - lastMapTap.x, y - lastMapTap.y) < 32) {
+    e.preventDefault();
+    lastMapTap = null;
+    zoomReadingMap(x, y);
+  } else lastMapTap = { x, y, time: now };
+}, { passive: false });
 function fitReadingMap() {
   if (!document.body.classList.contains("mapReading")) return;
   studyAction("scale", "fit");
+  $(".arbor").dataset.fit = $(".arbor").dataset.level;
   $(".panes").focus({ preventScroll: true });
 }
 function closeReadingMap() {
