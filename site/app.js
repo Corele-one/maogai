@@ -17,7 +17,7 @@ const {
 const cards = Object.values(C).sort((a, b) => a.id.localeCompare(b.id)),
   Q = { ...legacyQ, ...bank },
   qs = Object.values(bank);
-const typeName = q => q.t === 4 && !C[q.k] ? "计算题" : types[q.t];
+const typeName = q => q.recall ? "简答题 · 默写 " + q.recall : types[q.t];
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   modal = $("dialog");
@@ -100,6 +100,19 @@ try {
 } catch {
   alert("本地存储不可用，请及时导出进度。");
 }
+function removeRetiredQuestions(state) {
+  const retired = new Set("17 18 56 57 114 115 172 173 174 175 222 223 258 259 322 323 324 325 384 385 440 441 442".split(" "));
+  for (const field of ["wrong", "done", "fav", "draft"]) {
+    for (const id of retired) delete state[field]?.[id];
+  }
+  if (Array.isArray(state.queue)) {
+    state.queue = state.queue.filter(id => !retired.has(id));
+    if (!state.queue.length) state.queue = null;
+  }
+  if (retired.has(state.qi)) state.qi = "";
+  if (state.type === 4) state.type = -1;
+}
+removeRetiredQuestions(db);
 activeList = db.queue || null;
 hiddenPoints = new Set(db.lectureEdition===5 && Array.isArray(db.lectureHidden)?db.lectureHidden:[]);
 function say(s) {
@@ -532,13 +545,14 @@ function timeline(s) {
     "</div>"
   );
 }
+const recallFilter = types.length;
 const modes = ["全部练习", "错题本", "收藏夹", "未做题"];
 function pool() {
   if (activeList) return activeList.map((id) => Q[id]);
   return (db.mode === 1 || db.mode === 2 ? Object.values(Q) : qs).filter(
     (q) =>
       (db.pc < 0 || q.c === db.pc) &&
-      (db.type < 0 || q.t === db.type) &&
+      (db.type < 0 || (db.type === recallFilter ? q.recall : q.t === db.type)) &&
       [true, db.wrong[q.id], db.fav[q.id], !db.done[q.id]][db.mode],
   );
 }
@@ -574,11 +588,11 @@ function practice() {
   const tabs =
     '<div class="toolbar wrap">' +
     join(
-      ["全部题型", ...types.slice(0, 4), "计算题 / 材料题"].map((v, i) =>
+      [[-1, "全部题型"], ...types.slice(0, 4).map((v, i) => [i, v]), [recallFilter, "默写自测"]].map(([i, v]) =>
         btn(
-          "type:" + (i - 1),
+          "type:" + i,
           v,
-          !activeList && i - 1 === db.type ? "active" : "",
+          !activeList && i === db.type ? "active" : "",
         ),
       ),
     ) +
@@ -658,6 +672,15 @@ function optionReview(q, d) {
   });
   return '<section class="optionReview"><strong>选项辨析</strong><dl>' +
     join(rows) + '</dl></section>';
+}
+function writtenAnswer(q) {
+  let html = "", offset = 0;
+  for (const [start, end] of q.highlights || []) {
+    html += esc(q.ans.slice(offset, start)) +
+      '<mark class="answerKey">' + esc(q.ans.slice(start, end)) + '</mark>';
+    offset = end;
+  }
+  return html + esc(q.ans.slice(offset));
 }
 function question(q, d, isExam) {
   const locked = isExam ? !!current().end : !!d.lock;
@@ -740,7 +763,7 @@ function question(q, d, isExam) {
         (esc(d.val) || "未答")) +
     "</h4>";
   if (subj) {
-    if (!Array.isArray(q.ans)) html += '<p class="prompt">' + esc(q.ans) + '</p>';
+    if (!Array.isArray(q.ans)) html += '<p class="prompt">' + writtenAnswer(q) + '</p>';
     const points = Array.isArray(q.ans) ? q.ans : [],
       n = points.length,
       score = max(q);
@@ -1246,6 +1269,7 @@ function run(action) {
     case "mode":
     case "type":
       db[a] = i;
+      if (a === "type" && i === recallFilter) db.pc = -1;
       db.qi = "";
       activeList = null;
       if (a === "mode") {
@@ -1488,6 +1512,7 @@ document.addEventListener("change", async (e) => {
   if (e.target.id === "upload" && e.target.files.length) {
     try {
       const d = JSON.parse(await e.target.files[0].text());
+      removeRetiredQuestions(d);
       if (!valid(d)) throw Error();
       if (confirm("用备份替换当前学习记录？")) {
         db = { view: "notes", positions: {}, ...d };
