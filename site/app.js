@@ -176,6 +176,7 @@ function render(reset = false, target) {
       if (item.isConnected) openDates[item.open ? "add" : "delete"](item.dataset.date);
     };
   }
+  if (db.page === 2) placePracticeActions();
   if(db.page===4)showActiveChart();
   paint();
   updateProgress();
@@ -556,6 +557,18 @@ function pool() {
       [true, db.wrong[q.id], db.fav[q.id], !db.done[q.id]][db.mode],
   );
 }
+const phonePractice = matchMedia("(max-width: 760px)");
+function placePracticeActions() {
+  const quiz = $(".practiceQuiz");
+  const submit = quiz?.querySelector('[data-action="submit"]');
+  if (!submit) return;
+  const foot = quiz.querySelector(".foot");
+  foot.lastElementChild.classList.toggle("primary", !phonePractice.matches);
+  if (phonePractice.matches) foot.insertBefore(submit, foot.lastElementChild);
+  else foot.before(submit);
+}
+phonePractice.addEventListener("change", placePracticeActions);
+
 function practice() {
   const list = pool(),
     q = list.find((q) => q.id === db.qi) || list[0];
@@ -598,11 +611,15 @@ function practice() {
     ) +
     "</div>";
   return layout(
-    sidebar(true),
+    '<button class="practiceFilters" data-action="practiceFilters" aria-expanded="false">' +
+      '<span>' + (db.pc < 0 ? "全书" : names[db.pc]) + " · " +
+      (db.type === recallFilter ? "默写自测" : types[db.type] || "全部题型") +
+      (db.mode ? " · " + modes[db.mode] : "") + '</span><b>筛选</b></button>' +
+      sidebar(true),
     head +
       tabs +
       (q
-        ? '<section class="paper quiz"><div class="row">' +
+        ? '<section class="paper quiz practiceQuiz"><div class="row">' +
           btn(
             "qList",
             pad(list.indexOf(q) + 1) + " / " + list.length + "　选题",
@@ -1265,6 +1282,13 @@ function run(action) {
     case "step":
       step(i);
       break;
+    case "practiceFilters": {
+      const toggle = $(".practiceFilters");
+      toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+      const selected = $("aside .selected");
+      if (selected) selected.scrollIntoView({block:"nearest", inline:"center"});
+      return;
+    }
     case "pc":
     case "mode":
     case "type":
@@ -1390,8 +1414,10 @@ function run(action) {
     default:
       return;
   }
+  const mobileQuiz = db.page === 2 && phonePractice.matches;
+  const changingQuestion = ["move", "pick", "retry"].includes(a);
   render(
-    ![
+    !(mobileQuiz && changingQuestion) && ![
       "hint",
       "all",
       "point",
@@ -1403,8 +1429,20 @@ function run(action) {
       "filter",
     ].includes(a),
   );
-  if (a === "submit") $(".solution h4")?.scrollIntoView({ block: "nearest" });
-  if (["move", "pick", "retry"].includes(a)) $(".quiz")?.scrollIntoView();
+  if (a === "submit") {
+    const solution = $(".solution");
+    if (mobileQuiz && solution) {
+      // Keep the selected options in view when there is room for the result.
+      const top = solution.getBoundingClientRect().top;
+      const limit = $(".practiceQuiz textarea") ? innerHeight * 0.25
+        : innerHeight - $(".practiceQuiz .foot").offsetHeight - 132;
+      if (top > limit || top < 0) window.scrollBy(0, top - Math.max(12, limit));
+    } else $(".solution h4")?.scrollIntoView({ block: "nearest" });
+  }
+  if (changingQuestion) {
+    const target = mobileQuiz ? $(".practiceFilters") : $(".quiz");
+    target?.scrollIntoView({block:"start"});
+  }
   if (a === "all") $(".recall .sharedAnswer")?.scrollIntoView({block:"start"});
   if (a === "point") {
     const item = $('.recall .line[data-point="'+(shown-1)+'"]');
