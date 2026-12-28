@@ -1232,3 +1232,19 @@ textarea {
   .practiceQuiz .foot button { font-size: 14px; }
   .practiceQuiz .foot svg { display: none; }
 }
+
+@media (max-width: 760px) {
+  .practiceQuiz .foot .primary {
+    flex-direction: column;
+    gap: 0;
+    padding-block: 3px;
+  }
+  .practiceQuiz .foot .primary svg { display: none; }
+  .practiceQuiz .foot .primary::after {
+    content: "右滑 →";
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .practiceQuiz.swipeReady .foot .primary { background: #78261c; }
+  .practiceQuiz.swipeReady .foot .primary::after { content: "松开确认"; }
+}

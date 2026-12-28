@@ -569,6 +569,48 @@ function placePracticeActions() {
 }
 phonePractice.addEventListener("change", placePracticeActions);
 
+// Resolve the action once, on release. A single swipe must never submit and advance.
+let practiceSwipe = null;
+function cancelPracticeSwipe() {
+  practiceSwipe?.quiz.classList.remove("swipeReady");
+  practiceSwipe = null;
+}
+document.addEventListener("touchstart", (event) => {
+  cancelPracticeSwipe();
+  if (!phonePractice.matches || event.touches.length !== 1 || modal.open) return;
+  const quiz = event.target.closest(".practiceQuiz");
+  if (!quiz || event.target.closest("textarea, input, select, label, a, summary, .foot, button:not(.options button)")) return;
+  const {clientX: x, clientY: y} = event.touches[0];
+  if (x < 28 || x > innerWidth - 28 || !window.getSelection().isCollapsed) return;
+  practiceSwipe = {quiz, x, y, start: event.timeStamp, distance: Math.min(100, innerWidth * 0.19)};
+}, {passive: true});
+
+function swipeReached(touch) {
+  const {x, y, distance} = practiceSwipe;
+  const dx = touch.clientX - x;
+  return dx >= distance && dx > 1.8 * Math.abs(touch.clientY - y);
+}
+document.addEventListener("touchmove", (event) => {
+  if (!practiceSwipe) return;
+  const {quiz, x, y} = practiceSwipe;
+  const touch = event.touches[0];
+  const dx = touch.clientX - x;
+  const dy = Math.abs(touch.clientY - y);
+  if (dx < -12 || (dy > 12 && dy > dx)) return cancelPracticeSwipe();
+  quiz.classList.toggle("swipeReady", swipeReached(touch));
+}, {passive: true});
+document.addEventListener("touchcancel", cancelPracticeSwipe);
+document.addEventListener("touchend", (event) => {
+  if (!practiceSwipe) return;
+  const {quiz, start} = practiceSwipe;
+  const ready = swipeReached(event.changedTouches[0]);
+  cancelPracticeSwipe();
+  if (!ready || !quiz.isConnected || modal.open || event.timeStamp - start > 900 ||
+      !window.getSelection().isCollapsed) return;
+  if (event.cancelable) event.preventDefault();
+  run(db.draft[db.qi]?.lock ? "move:1" : "submit");
+}, {passive: false});
+
 function practice() {
   const list = pool(),
     q = list.find((q) => q.id === db.qi) || list[0];
