@@ -674,6 +674,37 @@ function conditionCell(text, i) {
   const items = i===1 ? value.split("；") : value.split(/(?<=，)(?=从根本上|为建设富强)/);
   return items.map(item=>'<span class="conditionItem">'+emphasize(item,"20",i)+'</span>').join("");
 }
+// Numbers follow the six aspects listed in chapter 1. Row indices use review.rows.
+const maoAspects = [
+  "",
+  "新民主主义革命理论",
+  "社会主义革命和社会主义建设理论",
+  "革命军队建设和军事战略的理论",
+  "政策和策略的理论",
+  "思想政治工作和文化工作理论",
+  "党的建设理论",
+];
+const aspectRows = {
+  11: {0:[1], 3:[1,3], 7:[1], 10:[2]},
+  12: {0:[1,2], 1:[3,4], 2:[5,6]},
+  "2a": {3:[3], 4:[6]},
+  45: {0:[5], 3:[5]},
+  47: {3:[5], 4:[3], 7:[4], 9:[6]},
+  49: {4:[6]},
+};
+function aspectTags(ids) {
+  if (!ids?.length) return "";
+  return '<div class="tags maoAspects">' + ids.map(id =>
+    '<b class="jade">' + id + ' · ' + maoAspects[id] + '</b>'
+  ).join("") + '</div>';
+}
+function topicAspects(k) {
+  const extra = {22:4, 27:4, 28:5, 29:3, "2b":4, 34:4, 35:4, 36:4, 45:4};
+  const chapter = Number(C[k].c);
+  const main = chapter === 2 ? 1 : [3,4].includes(chapter) ? 2 : null;
+  return main ? aspectTags(extra[k] ? [main, extra[k]] : [main]) : "";
+}
+
 function lectureBody(k, limit = null, mapOnly = false, source = null) {
   const v = C[k],
     interactive = limit === null,
@@ -681,8 +712,9 @@ function lectureBody(k, limit = null, mapOnly = false, source = null) {
     rows = interactive ? v.review.rows : v.review.rows.slice(0, limit);
   if (!rows.length) return "";
   if (soulKeys.includes(k)) return soulTable([k], limit);
+  const topic = interactive ? topicAspects(k) : "";
   if (k === "20") {
-    return (
+    return (topic +
       tableSources(rows.flatMap((r) => r.refs)) +
       gridTable(
         v.review.rows.map((r, i) =>
@@ -709,7 +741,7 @@ function lectureBody(k, limit = null, mapOnly = false, source = null) {
       )
     );
   }
-  let html = "";
+  let html = topic;
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (interactive) {
@@ -721,6 +753,7 @@ function lectureBody(k, limit = null, mapOnly = false, source = null) {
       // These points are already taught in 70, 80 and the PDF row of 50.
       if (mapRow(r) && (["53","54"].includes(k) || (k==="50" && i===1))) continue;
     }
+    if (interactive) html += aspectTags(aspectRows[k]?.[i]);
     if (!interactive && r.heading) html += '<h4 class="sourceHeading">'+esc(r.heading)+'</h4>';
     if (i === 0 && ["04", "53", "54"].includes(k)) {
       const count = k === "04" ? Math.min(rows.length, 5) : 1;
