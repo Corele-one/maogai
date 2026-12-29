@@ -695,7 +695,7 @@ const aspectRows = {
 function aspectTags(ids) {
   if (!ids?.length) return "";
   return '<div class="tags maoAspects">' + ids.map(id =>
-    '<b class="jade">' + id + ' · ' + maoAspects[id] + '</b>'
+    '<b class="jade">' + maoAspects[id] + '</b>'
   ).join("") + '</div>';
 }
 function topicAspects(k) {
