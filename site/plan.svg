@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="144" viewBox="0 0 180 144">
+ <defs><pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" fill="none" stroke="#7196bc" opacity=".35"/></pattern></defs>
+ <rect width="180" height="144" fill="url(#grid)"/>
+ <path d="M36 36H63V54H81V90H126V108H162" fill="none" stroke="#5482a9" stroke-width="1.5"/>
+ <path d="M126 0V144" stroke="#347d85" stroke-dasharray="3 4"/>
+ <g fill="#678fb9"><rect x="9" y="30" width="45" height="12" rx="4"/><rect x="63" y="48" width="72" height="12" rx="4" fill="#39678e"/><rect x="81" y="84" width="36" height="12" rx="4" fill="#4e9397"/><rect x="135" y="102" width="54" height="12" rx="4"/></g>
+ <path d="M126 81l9 9-9 9-9-9z" fill="#215779" stroke="#e7eff8" stroke-width="2"/>
+</svg>

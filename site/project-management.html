@@ -262,6 +262,7 @@ footer{max-width:1340px;width:92%;margin:0 auto 60px;color:#8b9aa7;font-size:12.
 }
 </style>
 <link rel="stylesheet" href="courses.css">
+<link rel="stylesheet" href="project.css">
 </head>
 <body>
 <div id="courses" popover><a href="index.html">毛概研习录</a><a href="project-management.html" aria-current="page">项目管理研习录</a></div>
@@ -270,12 +271,18 @@ footer{max-width:1340px;width:92%;margin:0 auto 60px;color:#8b9aa7;font-size:12.
     <div class="brand"><button class="switch-course" popovertarget="courses" aria-label="切换复习资料" title="切换复习资料"><b>管</b></button>项目管理研习录</div>
     <nav id="nav"></nav>
     <div class="tools">
-      <input id="q" type="search" placeholder="搜索条目 / 关键词" autocomplete="off">
+      <button class="find" data-act="search" aria-label="搜索讲义" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button>
+      <button class="pill" data-act="contents">☰　目录</button>
+      <input id="q" aria-label="搜索讲义" type="search" placeholder="搜索条目 / 关键词" autocomplete="off">
       <button class="pill" data-act="print">打印讲义</button>
     </div>
   </div>
 </header>
 
+<dialog id="outline" aria-label="讲义目录">
+  <div class="outlineHead"><strong>讲义目录</strong><button data-act="print">打印讲义</button><button data-act="close" aria-label="关闭目录">✕</button></div>
+  <div id="chapters"></div>
+</dialog>
 <main><div id="app"></div></main>
 
 <footer>
@@ -964,7 +971,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (saved && typeof saved === 'object') db = Object.assign(db, saved);
 } catch(e){}
-if (!BYID[db.ch] && db.ch !== 'all') db.ch = '00';
+if (!CH.some(c => c.id === db.ch) && db.ch !== 'all') db.ch = '00';
 if (!['notes','recite','quiz'].includes(db.view)) db.view = 'notes';
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
 
@@ -979,7 +986,7 @@ const FILTERS = [
 const VIEWS = [
   {k:'notes', label:'章节讲义'},
   {k:'recite', label:'背诵卡片'},
-  {k:'quiz', label:'选择·简答自测'},
+  {k:'quiz', label:'章节自测'},
 ];
 
 function chapterItems(){
@@ -993,7 +1000,7 @@ function listFor(){
   const term = (db.term || '').trim().toLowerCase();
   if (term) {
     list = ITEMS.filter(it => (it.t + ' ' + it.pg + ' ' + it.keys + ' ' + it.tags.join(' ') + ' ' +
-      it.l.join(' ')).toLowerCase().includes(term));
+      it.l.join(' ')).toLowerCase().includes(term) && f.t(it));
   }
   return list;
 }
@@ -1045,9 +1052,9 @@ function noteHTML(it){
       '<div class="lines">' + body + '</div>' + margin +
     '</div>' +
     '<div class="noteActions">' +
-      '<button class="btn" data-act="recite:' + it.id + '">背诵这张</button>' +
-      '<button class="btn ghost" data-act="maskItem:' + it.id + '">逐条隐藏 / 显示</button>' +
-      '<span class="sp">掌握度 <select data-rate="' + it.id + '">' +
+      '<button class="btn" data-act="recite:' + it.id + '">背诵</button>' +
+      '<button class="btn ghost" data-act="maskItem:' + it.id + '">隐藏 / 显示</button>' +
+      '<span class="sp"><select aria-label="掌握度" data-rate="' + it.id + '">' +
         '<option value="-1"' + (m == null ? ' selected' : '') + '>未评价</option>' +
         '<option value="0"' + (m === 0 ? ' selected' : '') + '>模糊</option>' +
         '<option value="1"' + (m === 1 ? ' selected' : '') + '>已掌握</option>' +
@@ -1055,25 +1062,26 @@ function noteHTML(it){
     '</div>' +
   '</section>';
 }
+const shortNames = ['考情','概述','组织','整体与时间','成本质量风险','IC 开发','IC 估算','简答','计算'];
 function sidebarHTML(){
-  const rows = CH.map(c => {
+  const rows = CH.map((c,index) => {
     const done = c.items.filter(it => db.m[it.id] === 1).length;
     return '<button class="chapter' + (db.ch === c.id ? ' selected' : '') + '" data-act="ch:' + c.id + '">' +
-      '<em>' + c.no + '</em><div><strong>' + c.title + '</strong><span>' + c.sub + '</span></div>' +
+      '<span class="compact">' + shortNames[index] + '</span><em>' + c.no + '</em><div><strong>' + c.title + '</strong><span>' + c.sub + '</span></div>' +
       '<small>' + done + '/' + c.items.length + '</small></button>';
   }).join('');
   const ch = CH.find(x => x.id === db.ch);
   const list = ch ? '<div class="sideList"><div class="lbl">本章条目</div>' +
     ch.items.map(it => '<button class="' + (db.m[it.id] === 1 ? 'done' : '') + '" data-act="jump:' + it.id + '">' +
       '<em>' + it.id + '</em><span>' + it.t + '</span></button>').join('') + '</div>' : '';
-  return '<aside><div class="asideTitle">章节目录' +
+  return '<aside><button class="compact chapter' + (db.ch === 'all' ? ' selected' : '') + '" data-act="ch:all">全部</button><div class="asideTitle">章节目录' +
     '<button class="' + (db.ch === 'all' ? 'active' : '') + '" data-act="ch:all">全部</button></div>' +
     rows + list + '</aside>';
 }
 function notesView(){
   const list = listFor();
   const ch = CH.find(x => x.id === db.ch);
-  const scope = ch ? ch.items : ITEMS;
+  const scope = db.term?.trim() ? list : ch ? ch.items : ITEMS;
   const done = scope.filter(it => db.m[it.id] === 1).length;
   const pct = scope.length ? Math.round(done / scope.length * 100) : 0;
   const q = (db.term || '').trim();
@@ -1094,8 +1102,7 @@ function notesView(){
       return head + noteHTML(it);
     }).join('') + '</article>';
   } else {
-    body = '<article class="paper manuscript"><div class="division"><small>共 ' + list.length + ' 条</small>' +
-      '<p>先读要点 → 看右侧助记 → 用「背诵这张」自测；掌握度可标记「模糊 / 已掌握」，侧栏会同步计数。</p></div>' +
+    body = '<article class="paper manuscript">' +
       list.map(noteHTML).join('') + '</article>';
   }
 
@@ -1103,23 +1110,23 @@ function notesView(){
     '" data-act="filter:' + f.k + '">' + f.label + '</button>').join('');
 
   return '<div class="layout">' + sidebarHTML() + '<div class="body">' +
-    '<section class="hero"><small>项目管理研习录　/　' + (q ? '搜索结果' : ch ? ch.no + ' ' + ch.title : '全部条目') + '</small>' +
-      '<h1>' + (q ? '搜索「' + esc(q) + '」· ' + list.length + ' 条' : ch ? ch.title : '全部条目 · 逐条过一遍') + '</h1>' +
+    '<section class="hero"><small>' + (q ? '搜索结果' : ch ? '项目管理　/　' + ch.no : '项目管理') + '　·　' + list.length + ' 条' + '</small>' +
+      '<h1>' + (q ? '搜索「' + esc(q) + '」· ' + list.length + ' 条' : ch ? ch.title : '全部讲义') + '</h1>' +
       '<p class="sub">' + (q ? '在全部 ' + ITEMS.length + ' 条中检索标题、页码、关键词与正文；清空搜索框回到章节' : ch ? ch.sub : '共 ' + ITEMS.length + ' 条，来自项目管理（一）（二）课件与课程小结要求') + '</p>' +
       '<div class="progress"><div class="track"><i style="width:' + pct + '%"></i></div>已掌握 ' + done + ' / ' + scope.length + '</div>' +
     '</section>' +
-    '<div class="toolbar">' + chips +
+    '<div class="toolbar filters"><div class="chips">' + chips + '</div>' +
       '<div class="right">' +
-        '<button class="btn ghost" data-act="maskAll">逐条背诵（全隐藏）</button>' +
+        '<button class="btn ghost" data-act="maskAll">隐藏全部</button>' +
         '<button class="btn ghost" data-act="showAll">显示全部</button>' +
       '</div>' +
     '</div>' +
     '<details class="legendBox"><summary>高亮标注怎么读</summary><div class="legend">' +
-      '<b>背</b><mark class="cue-recall">绿下划线＝必背原话</mark>' +
-      '<b>结</b><mark class="cue-conclusion">黄底＝核心结论</mark>' +
+      '<b>背</b><mark class="cue-recall">蓝下划线＝必背原话</mark>' +
+      '<b>结</b><mark class="cue-conclusion">浅蓝底＝核心结论</mark>' +
       '<b>念</b><mark class="cue-concept">青字＝概念术语</mark>' +
-      '<b>比</b><mark class="cue-contrast">青下划线＝易混对比</mark>' +
-      '<b>因</b><mark class="cue-logic">暗红＝因果/逻辑</mark>' +
+      '<b>比</b><mark class="cue-contrast">紫蓝下划线＝易混对比</mark>' +
+      '<b>因</b><mark class="cue-logic">深蓝＝因果/逻辑</mark>' +
     '</div></details>' +
     body + '</div></div>';
 }
@@ -1216,8 +1223,8 @@ function shortHTML(){
       '<div class="qHead"><em>' + it.id + '</em><span>' + q + '</span></div>' +
       '<div class="optRow">' +
         '<button class="btn" data-act="shortReveal:' + it.id + '">' +
-          (open ? '收起点要' : '写好了，看参考答案要点') + '</button>' +
-        '<button class="btn ghost" data-act="jump:' + it.id + '">在讲义中查看这一条</button>' +
+          (open ? '收起要点' : '查看答案要点') + '</button>' +
+        '<button class="btn ghost" data-act="jump:' + it.id + '">回到讲义</button>' +
       '</div>' + body + '</div>';
   }).join('');
   return '<div class="toolbar"><div class="chip active">简答 ' + items.length + ' 题</div>' +
@@ -1228,10 +1235,10 @@ function shortHTML(){
 function quizView(){
   const tab = db.quizTab || 'choice';
   const tabs = '<div class="viewTabs">' +
-    '<button data-act="quizTab:choice" class="' + (tab === 'choice' ? 'sel' : '') + '">选择题（单选）</button>' +
-    '<button data-act="quizTab:short" class="' + (tab === 'short' ? 'sel' : '') + '">简答题（默写）</button></div>';
+    '<button data-act="quizTab:choice" class="' + (tab === 'choice' ? 'sel' : '') + '">单项选择</button>' +
+    '<button data-act="quizTab:short" class="' + (tab === 'short' ? 'sel' : '') + '">简答默写</button></div>';
   return '<section class="hero"><small>项目管理研习录　/　自测</small>' +
-      '<h1>' + (tab === 'choice' ? '选择题 · 一边做一边回扣条文' : '简答题 · 11 题默写要点') + '</h1>' +
+      '<h1>' + (tab === 'choice' ? '选择题自测' : '简答题 · 11 题默写要点') + '</h1>' +
       '<p class="sub">' + (tab === 'choice'
         ? '单选，点选项立即判分并给出解析与课件出处；错题回到对应条目再看一遍。'
         : '每题先自己写 ①②③ 要点，再展开参考答案；答案与讲义条目一一对应。') + '</p>' +
@@ -1243,7 +1250,20 @@ function render(){
   document.getElementById('nav').innerHTML = VIEWS.map(v =>
     '<button data-act="view:' + v.k + '" class="' + (db.view === v.k ? 'on' : '') + '">' + v.label + '</button>').join('');
   const app = document.getElementById('app');
+  const rail = app.querySelector('aside');
+  const x = rail?.scrollLeft, y = rail?.scrollTop;
+  const prev = rail?.querySelector('.selected')?.dataset.act;
   app.innerHTML = db.view === 'notes' ? notesView() : db.view === 'recite' ? reciteView() : quizView();
+  const next = app.querySelector('aside');
+  if (next) {
+    const active = next.querySelector('.selected');
+    if (prev === active?.dataset.act) { next.scrollLeft = x || 0; next.scrollTop = y || 0; }
+    else if (active) {
+      const a = active.getBoundingClientRect(), r = next.getBoundingClientRect();
+      next.scrollLeft = a.left - r.left - (r.width - a.width)/2;
+      next.scrollTop = a.top - r.top - (r.height - a.height)/2;
+    }
+  }
 }
 
 
@@ -1253,9 +1273,33 @@ document.addEventListener('click', e => {
   const [act, a, b] = el.dataset.act.split(':');
   const scroll = window.scrollY;
 
+  const outline = document.getElementById('outline');
+  if (act === 'contents') {
+    document.getElementById('chapters').innerHTML = '<button data-act="ch:all">全部讲义　' + ITEMS.length + ' 条</button>' +
+      CH.map(c => '<details' + (db.ch === c.id ? ' open' : '') + '><summary>' + c.no + '　' + c.title +
+        '<small>' + c.items.filter(i=>db.m[i.id]===1).length + '/' + c.items.length + '</small></summary>' +
+        '<button data-act="ch:' + c.id + '">阅读整章</button>' +
+        c.items.map(i => '<button data-act="jump:' + i.id + '"><em>' + i.id + '</em>' + i.t + '</button>').join('') +
+        '</details>').join('');
+    outline.showModal(); outline.scrollTop = 0; return;
+  }
+  if (act === 'print') outline.close();
+  if (act === 'close' || act === 'ch' || act === 'jump') outline.close();
+  if (act === 'search') {
+    const open = document.querySelector('header').classList.toggle('searching');
+    el.setAttribute('aria-expanded',open);
+    if (open) searchBox.focus();
+    return;
+  }
+  if (['view','ch','jump'].includes(act)) {
+    clearTimeout(timer);
+    document.querySelector('header').classList.remove('searching');
+    document.querySelector('.find').setAttribute('aria-expanded','false');
+  }
   if (act === 'view') { db.view = a; db.qi = 0; if (a !== 'recite') db.filter = db.filter || 'all'; save(); render(); window.scrollTo(0, 0); return; }
   if (act === 'print') { window.print(); return; }
   if (act === 'ch') {
+    if (el.closest('dialog')) db.filter = 'all';
     db.ch = a; db.term = ''; document.getElementById('q').value = '';
     db.view = 'notes'; db.qi = 0; save(); render(); window.scrollTo(0, 0); return;
   }
@@ -1326,8 +1370,8 @@ document.addEventListener('change', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.target.matches('input, select, textarea')) return;
-  if (db.view === 'recite') {
+  if (document.querySelector('dialog[open]') || e.target.matches('input, select, textarea, button')) return;
+  if (db.view === 'recite' && document.querySelector('.recall')) {
     if (e.key === 'ArrowRight') { e.preventDefault(); document.querySelector('[data-act="reciteStep:1"]').click(); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); document.querySelector('[data-act="reciteStep:-1"]').click(); }
     if (e.key === ' ') { e.preventDefault(); document.querySelector('.reveal .primary').click(); }
@@ -1336,11 +1380,14 @@ document.addEventListener('keydown', e => {
 });
 
 const searchBox = document.getElementById('q');
+searchBox.value = db.term || '';
 searchBox.addEventListener('keydown', e => {
   if (e.key === 'Enter') {
+    clearTimeout(timer); searchBox.blur();
     db.term = searchBox.value; db.view = 'notes'; save(); render(); window.scrollTo(0, 0);
   }
   if (e.key === 'Escape') {
+    clearTimeout(timer);
     searchBox.value = ''; db.term = ''; db.view = 'notes'; save(); render(); window.scrollTo(0, 0);
   }
 });
@@ -1350,9 +1397,8 @@ document.getElementById('q').addEventListener('input', e => {
   const v = e.target.value;
   timer = setTimeout(() => {
     db.term = v; db.view = 'notes'; save();
-    const scroll = window.scrollY;
     render();
-    if (!v) window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   }, 160);
 });
 
