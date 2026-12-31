@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>项目管理研习录</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --red:#2b5c8a; --dark:#1f2a33; --dim:#6b7c8a; --line:#dce5ee;
+  --rose:#e7f0f9; --paper:#fbfdff; --bg:#eef2f7;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC",serif;
+}
+body{margin:0;background:var(--bg);color:var(--dark);
+  font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{background:transparent;border:none;cursor:pointer;border-radius:8px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 13px;font-size:14px;transition:background .14s,color .14s}
+button:hover{background:var(--rose);color:var(--red)}
+:focus-visible{outline:3px solid #6f9ec9;outline-offset:2px}
+h1,h2,h3,h4,p{margin:0}
+i,em{font-style:normal}
+
+/* ---------- 顶栏 ---------- */
+header{background:var(--paper);border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:20}
+.top{max-width:1340px;width:92%;margin:auto;display:flex;align-items:center;gap:16px}
+.brand{font:800 22px/1.4 var(--serif);display:flex;align-items:center;gap:11px;
+  letter-spacing:.04em;padding:0;white-space:nowrap;cursor:default}
+.brand b{display:grid;place-items:center;width:37px;height:37px;background:var(--red);
+  color:#fff;border-radius:9px 9px 9px 2px;font:700 15px/1 var(--serif);
+  box-shadow:inset 0 0 0 3px var(--red),inset 0 0 0 4px #ffffff80}
+nav{display:flex;gap:2px}
+nav button{position:relative;padding:22px 13px;border-radius:0;color:var(--dim);font-size:15px}
+nav button.on{color:var(--red);font-weight:650}
+nav button.on:after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;
+  height:3px;background:var(--red)}
+.tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.tools input{border:1px solid var(--line);border-radius:8px;background:#fff;
+  padding:8px 12px;font-size:13.5px;width:170px}
+.tools input:focus{outline:none;border-color:#a8c2da;background:#fbfdff}
+.tools .pill{border:1px solid var(--line);font-size:13.5px;padding:8px 13px}
+
+/* ---------- 布局 ---------- */
+main{max-width:1340px;width:92%;margin:26px auto 70px}
+.layout{display:grid;grid-template-columns:minmax(238px,22.5%) minmax(0,1fr);
+  gap:24px;align-items:start}
+.body{min-width:0}
+aside,.paper,.hero{border:1px solid var(--line);border-radius:15px;
+  background:var(--paper);box-shadow:0 3px 10px #21303d04}
+aside{padding:9px;position:sticky;top:82px;max-height:calc(100vh - 106px);
+  overflow:auto;scrollbar-width:thin}
+.asideTitle{display:flex;align-items:center;gap:9px;padding:7px 12px 13px;
+  font-weight:600;font-size:15.5px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.asideTitle button{margin-left:auto;color:var(--red);padding:5px 10px;font-size:13px}
+.asideTitle small{margin-left:auto;font-size:12px;color:var(--dim);font-weight:400}
+.chapter{width:100%;text-align:left;padding:11px 11px;gap:11px;justify-content:flex-start;
+  min-height:62px;align-items:center}
+.chapter div{flex:1;min-width:0}
+.chapter strong,.chapter span{display:block}
+.chapter strong{font-size:14px;font-weight:600}
+.chapter span{font-size:12px;color:var(--dim);line-height:1.5;margin-top:2px}
+.chapter em{font:italic 17px Georgia,serif;color:#93a3b2}
+.chapter small{font:400 11.5px/1.5 -apple-system,sans-serif;color:#8fa0af;font-variant-numeric:tabular-nums}
+.chapter.selected{background:var(--rose);color:var(--red);box-shadow:inset 3px 0 var(--red)}
+.chapter.selected :is(span,em,small){color:var(--red)}
+.sideList{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.sideList .lbl{padding:6px 12px;font-size:12px;color:var(--dim);letter-spacing:.08em}
+.sideList button{width:100%;justify-content:flex-start;gap:9px;text-align:left;
+  padding:7px 11px;font-size:13px;line-height:1.5;border-radius:7px}
+.sideList button em{font:600 11.5px Georgia;color:#7fa0c0;min-width:20px}
+.sideList button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sideList button.done{color:#40707a}
+
+/* ---------- 头图 / 进度 ---------- */
+.hero{padding:24px 30px 22px;background:#e7eff8;border-color:#d3e0ee;position:relative;overflow:hidden}
+.hero small{color:var(--red);font:600 12px/1.6 Georgia,"PingFang SC",serif;letter-spacing:.13em}
+.hero h1{font:800 clamp(23px,2.05vw,33px)/1.42 var(--serif);margin:8px 0 12px;letter-spacing:.01em}
+.hero .sub{font-size:14px;color:#5d7080;margin:0 0 12px}
+.progress{display:flex;align-items:center;gap:12px;font-size:13px;color:#5b6c7c}
+.track{background:#d3dee9;border-radius:8px;height:5px;overflow:hidden;width:min(170px,44%)}
+.track i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+
+/* ---------- 工具条 ---------- */
+.toolbar{display:flex;align-items:center;gap:4px;margin:14px 0 10px;flex-wrap:wrap}
+.chip{padding:7px 12px;font-size:13.5px;color:#5c6e7c}
+.chip.active{background:var(--rose);color:var(--red);font-weight:600}
+.toolbar .right{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:13px}
+.viewTabs{width:fit-content;border:1px solid #d3dde8;padding:3px;background:#e3eaf2;
+  border-radius:10px;display:flex;margin-bottom:12px}
+.viewTabs button{color:var(--dim);padding:8px 15px}
+.viewTabs .sel{background:var(--paper);color:var(--red);font-weight:600;
+  box-shadow:0 1px 4px #21303d19}
+
+/* ---------- 讲义 ---------- */
+.manuscript{padding:0 clamp(18px,3.4vw,52px)}
+.division{padding:26px 0 14px;border-bottom:1px solid #b9cad9;display:flex;
+  align-items:baseline;gap:12px;flex-wrap:wrap}
+.division small{color:var(--red);font-weight:600;font-size:14px;
+  border-right:1px solid #c2d3e2;padding-right:13px;letter-spacing:.02em}
+.division p{flex-basis:100%;color:#647482;font-size:14px;margin:2px 0 0;line-height:1.85}
+.note{padding:26px 0;border-bottom:1px solid var(--line);scroll-margin-top:90px}
+.note:last-child{border-bottom:0}
+.note .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.topicNo{font:italic 20px Georgia,serif;color:#2f5f92;padding-right:11px;
+  border-right:1px solid #c6d6e4}
+.note h3{font:800 21px/1.55 var(--serif);letter-spacing:.015em;text-wrap:pretty}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+.tags b{font-size:12px;letter-spacing:.03em;color:var(--red);background:var(--rose);
+  padding:3px 9px;border-radius:6px;font-weight:500;white-space:nowrap}
+.tags b.gold{background:#d7e3f3;color:#1f4468;font-weight:600}
+.tags b.jade{background:#e2f1ef;color:#2c6b63}
+.rowSource{display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  font-size:12.5px;color:#7b8b98;margin:2px 0 8px}
+.rowSource span{background:#eff4f9;border-radius:5px;padding:2px 8px}
+.noteGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(168px,22%);
+  gap:clamp(16px,2.6vw,30px);align-items:start}
+.lines{min-width:0}
+.line{display:flex;width:100%;gap:12px;align-items:baseline;text-align:left;
+  padding:5px 4px 5px 0;font-size:15.5px;line-height:1.92;color:#243039;
+  letter-spacing:.012em;border-radius:5px}
+button.line{cursor:pointer}
+button.line:hover{background:#f2f7fc}
+.line i{flex:0 0 auto;font:600 12px/1.7 Georgia;color:#3d6690;background:#eaf1f8;
+  border-radius:5px;padding:1px 6px;min-width:25px;text-align:center}
+.line span{flex:1;min-width:0;overflow-wrap:anywhere}
+.line.masked span{color:#83a0bb;background:#eef3f9;border-radius:5px;padding:2px 10px;
+  font-size:13.5px}
+.minor{font:700 17px/1.6 var(--serif);color:#2c5075;margin:16px 0 3px;
+  padding-left:11px;border-left:3px solid #6f9ec9}
+.tip{font-size:13.5px;color:#4a6a88;margin:9px 0;padding-left:11px;
+  border-left:2px dashed #cddcea;line-height:1.8}
+.marginCard{background:#f2f7fc;border:1px solid #dbe6f1;border-radius:10px;
+  padding:13px 15px;color:#35536f;font-size:13.5px}
+.marginCard b{display:block;font:600 12px/1.7 system-ui,sans-serif;letter-spacing:.12em;
+  color:#4c7095;margin-bottom:5px}
+.marginCard p{margin:4px 0;font:600 15px/1.65 var(--serif);color:#2b4a6a;text-wrap:pretty}
+.frm{font:500 14.5px/2 ui-monospace,"SF Mono",Menlo,monospace;background:#f1f6fb;
+  border-left:3px solid #6f9ec9;border-radius:0 8px 8px 0;padding:10px 15px;margin:9px 0;
+  overflow-x:auto;white-space:pre-wrap}
+.frm b{color:#2f5f92}
+.tbl{overflow-x:auto;margin:10px 0}
+.tbl table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.8}
+.tbl :is(th,td){border:1px solid #dde7f0;padding:8px 11px;text-align:left;vertical-align:top}
+.tbl thead th{background:#e8f0f8;color:#2b4a67;font-weight:650}
+.tbl tbody th{background:#f2f6fb;color:#3a5670;font-weight:600}
+.noteActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;
+  padding-top:11px;border-top:1px dashed #dbe5ef;font-size:13px;color:var(--dim)}
+.noteActions .sp{margin-left:auto;display:flex;align-items:center;gap:7px}
+.noteActions select{border:1px solid var(--line);border-radius:7px;padding:5px 8px;
+  font-size:13px;background:#fff}
+.btn{border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13.5px;
+  background:#fff;color:#33424f}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{background:#244f78;color:#fff}
+.btn.ghost{border:0;background:transparent;color:#7b8a97;padding:6px 9px}
+.btn.ghost:hover{color:var(--red);background:var(--rose)}
+
+/* 高亮语义（与毛概研习录一致） */
+mark{padding:0;background:none;color:inherit;font-weight:inherit}
+.cue-point{font-weight:600;color:#1f2a33}
+.cue-concept{font-weight:650;color:#0e5c63}
+.cue-conclusion{background:linear-gradient(transparent 62%,#cde3f3 62%,#cde3f3 96%,transparent 96%);font-weight:600}
+.cue-logic{font-weight:650;color:#2f4a9e}
+.cue-contrast{text-decoration:underline;text-decoration-color:#6a5fb5;
+  text-underline-offset:.24em;text-decoration-thickness:1.5px}
+.cue-recall{color:#1c3550;text-decoration:underline solid #2e7bbf;
+  text-decoration-thickness:.155em;text-underline-offset:.18em;text-decoration-skip-ink:none}
+.legend{font-size:12.5px;color:#7b8b98;margin:2px 0 14px;display:flex;
+  gap:14px;flex-wrap:wrap;align-items:center}
+.legend b{font-weight:600;color:#7d99b4;letter-spacing:.05em;background:#e9f1f8;
+  border-radius:4px;padding:1px 7px;font-size:12px}
+.legendBox{margin:-2px 0 12px;font-size:13px;color:#7b8b98}
+.legendBox>summary{cursor:pointer;color:#4c7095;outline:none;width:fit-content}
+.legendBox[open]>summary{margin-bottom:8px}
+
+/* ---------- 背诵卡片 ---------- */
+.recall{padding:22px 30px 14px}
+.recall>.row{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font-size:13px;color:var(--dim);margin-bottom:14px;flex-wrap:wrap}
+.face{text-align:center;padding:26px 2% 32px;min-height:270px;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.orn{color:#7fa5c8;font-size:13px;letter-spacing:.55em;margin-bottom:4px}
+.face h2{font:800 clamp(21px,1.95vw,29px)/1.5 var(--serif);text-wrap:balance;max-width:24em}
+.face .dim{font-size:13.5px;color:#7f8f9d}
+.keywords{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.keywords span{padding:3px 12px;background:#e9f1f8;border-radius:4px;color:var(--red);font-size:14px}
+.reveal,.rating{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.reveal .btn,.rating .btn{padding:10px 18px}
+.faceList{text-align:left;max-width:720px;margin:8px auto 0;width:100%}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  border-top:1px solid var(--line);padding:14px 0 2px;flex-wrap:wrap}
+
+/* ---------- 自测 ---------- */
+.quiz{padding:6px clamp(18px,3vw,40px) 20px}
+.quizItem{padding:18px 0;border-bottom:1px solid var(--line)}
+.quizItem:last-child{border-bottom:0}
+.qHead{display:flex;gap:11px;align-items:baseline;font-size:15.5px;line-height:1.85}
+.qHead em{font:italic 16px Georgia;color:var(--red)}
+.optRow{display:flex;gap:8px;margin:11px 0 0;flex-wrap:wrap;align-items:center}
+.opt{padding:7px 18px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff}
+.opt.chosen{border-color:var(--red);background:var(--rose);color:var(--red)}
+.opt.ok{background:#e3f1ec;border-color:#93c2b1;color:#2a6b5c;font-weight:600}
+.opt.bad{background:#fbeae7;border-color:#e6bdb3;color:#b0483a}
+.judge{font-size:13px;margin-left:6px;font-weight:600}
+.judge.ok{color:#2a6b5c}
+.judge.bad{color:#b0483a}
+.why{margin-top:12px;background:#f1f6fb;border-radius:9px;padding:11px 15px;
+  font-size:14px;line-height:1.88}
+.why b.ok{color:#2a6b5c}
+.why b.bad{color:#b0483a}
+.options{display:grid;gap:8px;margin:11px 0 0}
+.options .opt{display:flex;gap:11px;align-items:baseline;justify-content:flex-start;
+  text-align:left;padding:9px 14px;font-size:14.5px;line-height:1.75;width:100%}
+.options .opt b{font:600 15px Georgia,serif;flex:0 0 auto}
+.options .opt span{flex:1;min-width:0}
+.empty{padding:40px 10px;text-align:center;color:var(--dim);font-size:14px}
+footer{max-width:1340px;width:92%;margin:0 auto 60px;color:#8b9aa7;font-size:12.5px;line-height:1.9}
+
+@media(max-width:980px){
+  .layout{grid-template-columns:1fr}
+  /* 窄屏：章节条横向滚动，正文在前 */
+  aside{position:static;max-height:none;display:flex;gap:7px;overflow-x:auto;
+    padding:8px;align-items:stretch;scrollbar-width:thin}
+  .asideTitle,.sideList{display:none}
+  .chapter{flex:0 0 auto;width:auto;min-width:206px;border:1px solid var(--line);
+    border-radius:11px;min-height:58px}
+  .chapter.selected{border-color:#b9cfe4}
+  .noteGrid{grid-template-columns:1fr}
+  .marginCard{order:1}
+  nav button{padding:16px 10px;font-size:14px}
+  .brand{font-size:18px}
+  .tools input{width:130px}
+}
+@media(max-width:680px){
+  body{overflow-x:hidden}
+  .top{width:96%;gap:6px;flex-wrap:wrap;padding:7px 0}
+  .brand{font-size:17px}
+  .brand b{width:30px;height:30px;font-size:13px;border-radius:8px 8px 8px 2px}
+  nav{order:3;width:100%;overflow-x:auto;scrollbar-width:none}
+  nav button{padding:9px 11px;font-size:14px}
+  nav button.on:after{left:6px;right:6px;bottom:2px;height:2px}
+  .tools{margin-left:auto;gap:6px}
+  .tools input{width:126px;padding:7px 10px}
+  .tools .pill{padding:7px 10px;font-size:13px}
+  main{width:96%;margin:18px auto 50px}
+  .hero{padding:18px 17px}
+  .manuscript{padding:0 15px}
+  .recall{padding:16px 15px 12px}
+  .note h3{font-size:19px}
+  .line{font-size:15px}
+  .legend{gap:8px}
+  .tools input{width:110px}
+}
+@media print{
+  header,aside,.toolbar,.viewTabs,.noteActions,.legend,footer{display:none!important}
+  body{background:#fff}
+  .layout{display:block}
+  .paper,.hero{border:0;box-shadow:none}
+  .note{break-inside:avoid}
+}
+</style>
+<link rel="stylesheet" href="courses.css">
+</head>
+<body>
+<div id="courses" popover><a href="index.html">毛概研习录</a><a href="project-management.html" aria-current="page">项目管理研习录</a></div>
+<header>
+  <div class="top">
+    <div class="brand"><button class="switch-course" popovertarget="courses" aria-label="切换复习资料" title="切换复习资料"><b>管</b></button>项目管理研习录</div>
+    <nav id="nav"></nav>
+    <div class="tools">
+      <input id="q" type="search" placeholder="搜索条目 / 关键词" autocomplete="off">
+      <button class="pill" data-act="print">打印讲义</button>
+    </div>
+  </div>
+</header>
+
+<main><div id="app"></div></main>
+
+<footer>
+  条目式复习讲义 · 资料来源：《模拟集成电路设计II》2026 项目管理（一）（二）课件（罗萍老师，共 97 页）与《模拟集成电路原理与设计II》课程小结「项目管理」5 条要求 ·
+  高亮：<mark class="cue-recall">蓝下划线＝必背原话</mark>、<mark class="cue-conclusion">浅蓝底＝核心结论</mark>、<mark class="cue-concept">青绿字＝概念术语</mark>、<mark class="cue-contrast">紫蓝下划线＝易混对比</mark>、<mark class="cue-logic">靛蓝粗体＝因果/逻辑</mark>　·　进度只保存在本机浏览器
+</footer>
+
+<script id="data">
+const CH = [
+{id:'00',no:'00',title:'考情与复习路线',sub:'大纲 5 条要求 · 题型 · 答题结构',items:[
+ {id:'00',t:'考试信息与复习路线',pg:'课程小结 + 项目管理一/二',tags:['大纲','必考'],keys:'5 条要求 · 题型 · 优先级 · 答题结构',mn:['先骨架，后细节','五过程＋九领域＝必得分点'],
+  l:[
+   '# 大纲对「项目管理」的 5 条要求',
+   '大纲①：项目管理的{{c:含义、特征及要素}} → 见 条目 05',
+   '大纲②：{{c:项目组织的结构与特点}} → 见 条目 08–13',
+   '大纲③：项目管理的{{c:五个工作过程}}（启动、规划、执行、监控、收尾）以及{{c:九大知识领域}} → 条目 06、07',
+   '大纲④：项目管理过程的类型（5 个：{{c:整体、时间、成本、质量、风险}}）→ 条目 14–30',
+   '大纲⑤：{{c:IC 项目的成本估算}} → 条目 38–40',
+   '# 复习路线（按性价比排序）',
+   '① {{p:五个过程 + 九大知识领域}}（必背，简答最容易落笔）→ ② {{p:职能型/项目型/矩阵型优缺点对照}} → ③ {{p:项目 8 特征 + 管理 4 特征 + 要素}} → ④ 五大知识领域的子过程 → ⑤ 成本公式与算例',
+   '! 老师说一般考一道简答题；但成本计算（盈亏临界点、芯片成本）在课件里成体系出现，值得一并掌握。',
+   '# 简答题通用答题结构',
+   '先写{{r:定义原话}} → 再{{r:分条列要点}}（用 ①②③ 编号，每条一个关键词开头）→ 最后一句{{r:对比或小结}}，例如「故矩阵型适合复杂且需共享资源的项目」',
+   '! 分条写比整段写得分高：阅卷按关键词给分，条目化最容易被扫到。'
+  ]}
+]},
+
+{id:'01',no:'01',title:'项目与项目管理概述',sub:'含义 · 8 特征 · 干系人 · 生命期 · 5 过程 · 9 领域',items:[
+ {id:'01',t:'项目的含义与基本特征',pg:'管理一 P7–8',tags:['大纲①','必考'],keys:'约束条件 · 一次性任务 · 8 特征',mn:['约束·目的·一次性','一次独特目标明','临时开放有风险','资源制约创新过程'],
+  l:[
+   '{{c:项目}}是在一定{{p:时间、成本、人力资源、环境}}等约束条件下，为了达到{{p:特定的目的}}所从事的{{r:一次性任务}}。',
+   '通俗理解：项目就是{{p:一件事情}}、一项{{p:独一无二的任务}}，也可理解为在{{p:一定时间、一定成本内}}所要达到的预期目标的活动。',
+   '三个关键词：{{t:约束条件}} · {{t:特定目的}} · {{r:一次性任务}}',
+   '! 常见陷阱：把项目当成「可以重复开展的工作」→ 错，项目是{{p:一次性}}的，之前从未发生过、将来也不会在同样条件下再发生。',
+   '# 基本特征（8 条）',
+   '{{p:① 一次性}}：有明确的起止时间；之前从未发生过，将来也不会在同样的条件下再度发生',
+   '{{p:② 独特性}}：每个项目都将创造某一项特殊的、有别于其他项目的产品和服务',
+   '{{p:③ 目标明确性}}：有明确目标，即在一定的约束条件下预期达到的目标',
+   '{{p:④ 组织的临时性和开放性}}：启动时需建立项目组织、组建团队，成员并非静止不变；还可通过合作、协议等社会联系方式组合，具良好开放性',
+   '{{p:⑤ 风险性}}：条件和环境的变化以及人的认识有限，使项目结果出现非预期收益',
+   '{{p:⑥ 资源制约性}}：受客观环境与人力、财力、物力、时间、技术、信息等制约',
+   '! ⑦ {{c:创新性}}　⑧ {{c:过程性}}',
+   '! 阅卷建议：前 6 条必须写出并各带一句解释，⑦⑧ 直接写名词即可。'
+  ]},
+ {id:'02',t:'项目干系人（利益相关者）',pg:'管理一 P9',tags:['了解'],keys:'积极参与 · 正负面影响 · 8 类 · 沟通管理',
+  l:[
+   '{{c:项目干系人}}：那些{{r:积极参与项目}}，且其利益会因项目的执行、完工或提前终止受到{{p:正面或负面影响的个人或组织}}（如项目发起人、客户）；干系人也可以对项目及其可交付成果{{p:实施影响}}。',
+   '# 8 类干系人',
+   '① {{p:发起人}}　② {{p:客户}}　③ {{p:项目经理}}　④ {{p:项目团队}}　⑤ {{p:项目管理办公室（PMO）}}　⑥ {{p:职能经理}}　⑦ {{p:商业合伙人}}　⑧ 与项目有利益关系的其他组织或个人',
+   '干系人需求是项目需求与范围的来源；对应知识领域是{{t:项目沟通管理}}（启动过程产出干系人登记表、干系人管理策略）',
+   '! 干系人不只是「支持者」：反对者、受影响者同样属于干系人。'
+  ]},
+ {id:'03',t:'项目生命期的四个阶段',pg:'管理一 P10',tags:['大纲③','必考'],keys:'启动 · 规划 · 执行 · 收尾',
+  l:[
+   '生命期：{{r:项目实现过程中先后衔接的各个阶段的集合}}称为项目的生命期。',
+   '@<div class="tbl"><table><thead><tr><th style="width:120px">阶段</th><th>主要内容</th></tr></thead><tbody><tr><th>项目启动阶段</th><td>确定需求目标；项目立项；可行性研究；项目批准；建立项目组织；确定项目经理等</td></tr><tr><th>项目规划阶段</th><td>项目基本预算和进程的制定；为项目的执行做准备等</td></tr><tr><th>项目执行阶段</th><td>项目实施；项目监督；项目控制等</td></tr><tr><th>项目收尾阶段</th><td>评价、总结项目各目标的完成程度；项目交接等</td></tr></tbody></table></div>',
+   '! {{x:别混}}：{{p:生命期＝4 个阶段}}（启动、规划、执行、收尾，没有独立「监控」）；{{p:管理工作过程＝5 个}}（启动、规划、执行、监控、收尾）。名词题与选择题都爱在这里设套。'
+  ]},
+ {id:'04',t:'里程碑与可交付成果',pg:'管理一 P11',tags:['大纲①','必考','易混'],keys:'重大事件 · 不耗时 · 有形可核实',mn:['里程碑＝事件（不耗时）','可交付＝有形成果'],
+  l:[
+   '{{c:里程碑 Milestone}}：项目中的{{p:重大事件}}，通常指一个{{p:主要可交付成果的完成}}；是项目进程的重要标记，是规划阶段应重点考虑的关键点。',
+   '{{x:里程碑既不占用时间，也不消耗资源}}；里程碑的多少因项目而异，表示方式有{{p:文字法、图表法}}。',
+   '{{c:可交付成果 Deliverable}}：某种{{r:有形的、可以核实}}的工作成果或事项。',
+   '@<div class="tbl"><table><thead><tr><th style="width:92px">阶段</th><th>里程碑事件</th><th>可交付成果</th></tr></thead><tbody><tr><th>启动</th><td>可行性研究报告 → 批准可行性研究报告</td><td>可行性研究报告 / 批准文件</td></tr><tr><th>规划</th><td>项目计划文件 → 批准项目计划</td><td>项目计划文件</td></tr><tr><th>执行</th><td>有待交付的完工产品或文件、软件等 → 项目完成</td><td>完工产品 / 文件 / 软件</td></tr><tr><th>收尾</th><td>完工产品和项目文件 → 项目交接</td><td>完工产品和项目文件</td></tr></tbody></table></div>',
+   '答题金句：可交付成果是{{p:实体}}，里程碑是「该成果完成/被批准」这一事件的{{p:时间标记}}，用于进度控制与考核。'
+  ]},
+ {id:'05',t:'项目管理的含义、特征及要素',pg:'管理一 P12–13',tags:['大纲①','必考'],keys:'管理方法体系 · 5 层理解 · 4 特征 · 4 版要素',mn:['主体经理，客体项目','职能计划组织控制','目的实现目标'],
+  l:[
+   '{{c:项目管理}}：以{{p:项目及其资源}}为对象，运用{{p:系统的理论和方法}}对项目进行{{r:高效率的计划、组织、实施和控制}}，以实现项目目标的{{r:管理方法体系}}。',
+   '# 含义的 5 层理解',
+   '主体是{{r:项目经理}}；客体是{{r:项目本身}}；职能由{{p:计划、组织、协调或控制}}组成；任务是对项目及其资源进行计划、组织、协调、控制；目的是{{r:实现项目的目标}}',
+   '# 项目管理的 4 个特征',
+   '① 具有{{p:创造性}}　② 是一项{{p:复杂}}的工作、具有{{p:较强的不确定性}}　③ 需要{{p:专门的组织和团队}}　④ {{p:项目经理的作用非常重要}}',
+   '# 项目管理的要素（4 个版本，答四要素最稳）',
+   '@<div class="tbl"><table><thead><tr><th style="width:110px">要素版本</th><th>内容</th></tr></thead><tbody><tr><th>三要素</th><td>质量、时间、成本（经典 QCT）</td></tr><tr><th>四要素</th><td>范围、质量、时间、成本</td></tr><tr><th>五要素</th><td>质量、时间、成本、范围、组织</td></tr><tr><th>六要素</th><td>质量、时间、成本、范围、组织、客户满意度</td></tr></tbody></table></div>',
+   '! 四要素之间{{p:相互制约、此消彼长}}：加范围→要加时间或成本；压时间→可能降质量。答题时补这句能加分。'
+  ]},
+ {id:'06',t:'项目管理的五个工作过程',pg:'管理一 P14–15',tags:['大纲③','必考'],keys:'启动 · 规划 · 执行 · 监控 · 收尾',mn:['启规执监收'],
+  l:[
+   '{{p:① 启动工作过程}}：定义一个项目（或阶段）的工作与活动，决策其{{r:起动与否}}，并决定其是否可以往后推进；包括项目整体管理和项目沟通管理。出：项目章程、干系人登记表、干系人管理策略',
+   '{{p:② 规划工作过程}}：拟定、编制并改进项目或阶段的目标、工作计划方案、资源计划和成本预算，从备选方案中{{r:选择最佳方案}}以实现项目目标。出：项目管理计划、自制或外购决策、供方选择标准、资源日历',
+   '{{p:③ 执行工作过程}}：组织和协调各项任务与工作、人员和其他资源，激励项目团队完成既定计划，形成{{r:项目可交付成果}}',
+   '{{p:④ 监控工作过程}}：制定标准、定期监控和测量项目进展，确定实际情况与计划存在的{{r:偏差}}、采取纠偏措施',
+   '{{p:⑤ 收尾工作过程}}：制订项目或阶段所需移交的文件，对项目或阶段{{r:正式接受}}，进而使项目顺利结束',
+   '! 五个过程{{x:不是严格串行}}，而是交互、迭代进行；监控贯穿项目始终。'
+  ]},
+ {id:'07',t:'项目管理九大知识领域',pg:'管理一 P16',tags:['大纲③','必考'],keys:'整范时成品人沟风采',mn:['整范时成品人沟风采','整体为首，时间成本质量为三管'],
+  l:[
+   '参考美国项目管理协会（PMI）划分方法：知识领域＝{{p:知识、方法、工具、技能、管理实践}}。',
+   '@<div class="tbl"><table><thead><tr><th style="width:46px">#</th><th style="width:130px">知识领域</th><th>职责</th><th style="width:110px">本课展开</th></tr></thead><tbody><tr><td>1</td><td><b>项目整体管理</b></td><td>保证各要素相互协调，全局统筹、权衡利弊（九大领域之首）</td><td>条目 14–17</td></tr><tr><td>2</td><td><b>项目范围管理</b></td><td>确定并控制做什么、不做什么（WBS 属此）</td><td>了解</td></tr><tr><td>3</td><td><b>项目时间管理</b></td><td>确保按规定时间实现目标，管活动进度与日程</td><td>条目 18–22</td></tr><tr><td>4</td><td><b>项目成本管理</b></td><td>保证实际成本不超过预算（估算、预算、控制）</td><td>条目 23–27</td></tr><tr><td>5</td><td><b>项目质量管理</b></td><td>质量规划、质量保证、质量控制</td><td>条目 28</td></tr><tr><td>6</td><td><b>项目人力资源管理</b></td><td>组建、管理、激励项目团队</td><td>了解</td></tr><tr><td>7</td><td><b>项目沟通管理</b></td><td>干系人识别、沟通规划与信息发布</td><td>启动过程</td></tr><tr><td>8</td><td><b>项目风险管理</b></td><td>识别、分析、应对、监控风险</td><td>条目 29–30</td></tr><tr><td>9</td><td><b>项目采购管理</b></td><td>自制或外购决策、供方选择、合同管理</td><td>了解</td></tr></tbody></table></div>',
+   '{{p:时间、成本、质量}}合称项目管理的{{c:「三大管理」}}（课件 P36 标注）；九大知识领域与五个过程组{{x:交叉成矩阵}}，每个领域都横跨多个过程组。'
+  ]}
+]},
+
+{id:'02',no:'02',title:'项目组织',sub:'四种结构 · 优缺点 · 选择原则与影响因素',items:[
+ {id:'08',t:'项目组织的含义与建立步骤',pg:'管理一 P18',tags:['大纲②'],keys:'载体 · 8 步 · 相互衔接',
+  l:[
+   '{{c:项目组织}}是为了完成{{r:特定的项目任务}}而建立起来的、从事项目具体工作的{{r:载体}}；不仅是开展项目管理工作的{{p:基础}}，也是项目正常实施的{{p:保证体系}}。',
+   '# 建立项目组织的 8 个步骤',
+   '① 确定项目合理目标　② 确定项目工作内容　③ 确定项目组织目标和组织工作内容　④ 项目组织结构设计　⑤ 工作岗位与工作职责确定　⑥ 人员配置　⑦ 制订工作流程　⑧ 制定考核标准',
+   '! 这 8 步{{p:相互衔接、部分互为前提}}，顺序大体是「目标 → 内容 → 结构 → 岗位 → 人员 → 流程 → 考核」。'
+  ]},
+ {id:'09',t:'职能型组织结构',pg:'管理一 P19',tags:['大纲②','必考'],keys:'松散 · 职能经理协调 · 无重复活动',mn:['职能型：稳、省、慢'],
+  l:[
+   '{{c:职能型（Functional）}}：一种传统的、{{r:松散}}的项目组织结构；按职能划分部门，项目成员分散在各职能部门，项目协调由{{p:职能经理}}层面完成。',
+   '优点：{{p:无重复活动}}、{{p:职能作用充分}}、{{p:人员灵活}}',
+   '缺点：{{p:不全面}}、{{p:反应缓慢}}、{{p:不注重客户}}',
+   '适用：项目风险小、技术标准、复杂程度小、周期短、投资小、客户多、依赖外部（见条目 13 因素表）'
+  ]},
+ {id:'10',t:'项目型组织结构',pg:'管理一 P20',tags:['大纲②','必考'],keys:'微型职能型组织 · 项目经理全权 · 决策快',mn:['项目型：快、专、贵'],
+  l:[
+   '{{c:项目型（Projectized）}}：按项目设置，每个项目相当于一个{{r:微型的职能型组织}}，有自己的项目经理及其下属部门和职员；项目经理{{p:全权管理}}项目，享有高度的权力和独立性。',
+   '优点：{{p:决策及时准确}}、{{p:能控制资源}}、{{p:对客户负责}}',
+   '缺点：{{p:效率低}}（资源重复配置）、{{p:项目间缺乏交流}}',
+   '适用：风险大、技术创新性强、复杂程度大、周期长、投资大、客户单一、依赖内部'
+  ]},
+ {id:'11',t:'矩阵型组织结构（弱 / 平衡 / 强）',pg:'管理一 P21–22',tags:['大纲②','必考','易混'],keys:'混合体 · 双层汇报 · 平衡权力',mn:['矩阵型：共享资源','但要双层汇报'],
+  l:[
+   '{{c:矩阵型（Matrix）}}：为{{r:最大限度地利用组织中的资源}}而发展起来，是由职能型与项目型结合而成的{{p:混合体}}，兼有两类特征。',
+   '# 三种子类型（按项目经理与职能经理权限大小）',
+   '@<div class="tbl"><table><thead><tr><th style="width:110px">类型</th><th>特征</th></tr></thead><tbody><tr><th>弱矩阵</th><td>项目协调仍在职能经理一侧，{{p:无专职项目经理}}或权限极小，本质接近职能型</td></tr><tr><th>平衡矩阵</th><td>有{{p:明确的项目经理}}，与职能经理权限大体对等</td></tr><tr><th>强矩阵</th><td>设{{p:项目经理主管}}（PM 的上级岗位），项目经理权限大，接近项目型</td></tr></tbody></table></div>',
+   '优点：{{p:有效利用资源}}、{{p:能共享专业知识}}、{{p:沟通良好}}、{{p:注重客户}}',
+   '缺点：{{p:双层汇报}}、{{p:需平衡权力}}',
+   '! 核心特征：{{x:双重领导 / 双重汇报}}——成员同时向职能经理与项目经理负责；这一条既解释优点（资源与专业共享），也解释缺点（权力冲突）。'
+  ]},
+ {id:'12',t:'混合型组织结构',pg:'管理一 P23',tags:['大纲②'],keys:'多结构并存 · 资源利用率最大化 · 忙闲不均',
+  l:[
+   '{{c:混合型}}：在一个公司中{{r:同时存在}}职能型、项目型和矩阵型等多种组织结构类型；项目团队成员来自不同职能部门，并且可能存在同一职员同时在多个项目中任职。',
+   '优点：{{p:资源利用率最大化}}、{{p:方便、灵活}}',
+   '缺点：{{p:易造成混乱}}、{{p:管理制度不易贯彻执行}}、{{p:易产生忙闲不均现象}}'
+  ]},
+ {id:'13',t:'项目组织结构选择的原则与影响因素',pg:'管理一 P25–26',tags:['大纲②','必考'],keys:'7 原则 · 8 因素 · 小短多外大长单内',mn:['因目标设事，因事设机构','职能：小短多外','项目：大长单内','矩阵：处处一般'],
+  l:[
+   '# 选择的 7 条原则',
+   '{{p:目标性}}（因目标设事、因事设机构定编制、按编制设岗位定人员、以职责定制度授权力）、{{p:整体性}}、{{p:统一指挥}}、{{p:人尽其才}}、{{p:利于控制}}、{{p:适应性}}、{{p:重要性}}',
+   '# 选择的 8 个影响因素（表必须能默写）',
+   '@<div class="tbl"><table><thead><tr><th>因素</th><th style="text-align:center">职能型</th><th style="text-align:center">项目型</th><th style="text-align:center">矩阵型</th></tr></thead><tbody><tr><td>项目风险程度</td><td align="center">小</td><td align="center">大</td><td align="center">大</td></tr><tr><td>项目所用的技术</td><td align="center">标准</td><td align="center">创新性强</td><td align="center">复杂</td></tr><tr><td>项目本身复杂程度</td><td align="center">小</td><td align="center">大</td><td align="center">一般</td></tr><tr><td>项目的持续时间</td><td align="center">短</td><td align="center">长</td><td align="center">一般</td></tr><tr><td>项目的投资规模</td><td align="center">小</td><td align="center">大</td><td align="center">一般</td></tr><tr><td>客户的类型</td><td align="center">多</td><td align="center">单一</td><td align="center">一般</td></tr><tr><td>对公司内部依赖性</td><td align="center">弱</td><td align="center">强</td><td align="center">一般</td></tr><tr><td>对公司外部依赖性</td><td align="center">强</td><td align="center">弱</td><td align="center">一般</td></tr></tbody></table></div>',
+   '规律：{{p:职能型}}＝小而标准、短期、客户多、依赖外部；{{p:项目型}}＝大而创新、长期、单一客户、依赖内部；{{p:矩阵型}}＝处处「一般」。记住这句话，表格可以自己推出来。'
+  ]}
+]},
+
+{id:'03',no:'03',title:'整体管理与时间管理',sub:'整体 6 过程 · 章程与计划 · 时间 6 过程 · 双代号网络图',items:[
+ {id:'14',t:'项目整体管理的含义与六个过程',pg:'管理一 P28–29',tags:['大纲④','必考'],keys:'协调 · 权衡利弊 · 三性 · 六过程',mn:['章程—计划—执行—监控—变更—收尾'],
+  l:[
+   '{{c:项目整体管理}}：保证{{r:项目各要素相互协调}}的全部工作和活动过程；从{{p:全局、整体}}的观点出发，有机地协调项目各要素（时间、成本、质量和资源等），在相互影响的各项目标和备选方案中{{r:权衡利弊}}，以消除各单项管理的局限性，满足干系人的需求和期望。',
+   '特点：{{p:综合性、全局性、系统性}}；是九大知识领域中{{p:之首}}，对项目成功起关键作用。',
+   '# 六个工作过程（顺序）',
+   '{{p:制定项目章程}} → {{p:制订项目管理计划}} → {{p:指导和管理项目执行}} → {{p:监督和控制项目工作}} → {{p:实施整体变更控制}} → {{p:项目收尾}}',
+   '工具方法：多数用{{p:专家判断法}}（专家会议法、头脑风暴法、德尔菲法、个人判断法、集体判断法）；执行用{{p:项目管理信息系统}}；变更控制用{{p:变更控制会议}}。'
+  ]},
+ {id:'15',t:'制定项目章程',pg:'管理一 P30',tags:['大纲④','必考'],keys:'初步协议 · 谁将为谁做什么 · 正式批准启动',
+  l:[
+   '{{c:项目章程}}：产品或服务的{{r:购买方（客户）与提供方（项目组织）之间达成的初步协议}}，即用来回答「{{r:谁将为谁做什么}}」这个问题。',
+   '制定项目章程＝制定一份{{p:正式批准项目启动}}的文件，并把项目干系人的需求和期望记入其中的工作过程；步骤：1）收集基本信息 2）编制项目章程。',
+   '依据：项目工作说明书、项目论证报告、合同、项目的制约因素、组织积累的相关资源。',
+   '结果：{{p:项目章程}}——在制定项目章程过程中形成的最终文件，是{{r:正式批准项目的文件}}。'
+  ]},
+ {id:'16',t:'制订项目管理计划',pg:'管理一 P31',tags:['大纲④','必考'],keys:'整体计划 · 项目主计划 · 执行监控收尾程序',
+  l:[
+   '{{c:项目管理计划}}：一个{{r:全面集成、综合协调}}项目各方面的影响和要求的{{r:整体计划}}，是指导整个项目实施和管理的{{p:根本依据和方案}}。',
+   '它是项目管理过程中{{p:最为重要}}的一项计划，也被称为{{c:项目主计划}}；确定了项目的{{p:执行、监控及收尾程序}}。',
+   '依据：项目章程、项目范围说明书、各单项计划过程的结果文件、项目的制约因素、组织积累的相关资源（工具：专家判断法）。',
+   '结果：项目管理计划文件，它是{{p:多个单项项目管理计划与项目文件的汇总}}。'
+  ]},
+ {id:'17',t:'指导执行、监督控制、整体变更控制与项目收尾',pg:'管理一 P32–35',tags:['大纲④','必考'],keys:'可交付成果 · 绩效数据 · 变更控制会议 · 移交客户',mn:['变更不批不能做'],
+  l:[
+   '{{p:指导和管理项目执行}}：将项目管理计划所确定的工作{{r:付诸实践}}、以达到项目要求；工具＝专家判断法、项目管理信息系统；结果＝可交付成果、工作绩效数据、变更请求、更新的计划与文档',
+   '{{p:监督和控制项目工作}}：跟踪、检测和规范项目进展，使之符合计划所确定的{{r:绩效目标}}；{{p:监督贯穿项目始终}}，含收集、衡量和发布绩效信息，评估进展措施和趋势',
+   '{{p:实施整体变更控制}}：审核所有变更请求、{{r:批准变更}}并将变更应用于可交付成果、组织资产、项目文档和项目管理计划；{{p:与项目有关的任意干系人都可能提出变更要求}}；贯穿计划实施全过程',
+   '{{p:项目收尾}}：阶段目标或最终目标已实现、或目标无法实现时进入收尾——完成所有项目管理过程组的工作，{{r:正式结束项目或阶段}}，把已完成或取消的项目{{p:移交客户}}；是整体管理的最后一个环节（含项目范围确认、项目收尾）',
+   '! 变更控制的结果是「更新的变更请求状态 + 更新的项目管理计划 + 更新的项目文档」：{{x:未经批准的变更不能直接实施}}。'
+  ]},
+ {id:'18',t:'项目时间管理的六个过程',pg:'管理一 P36',tags:['大纲④','必考'],keys:'定序资时计控 · 三大管理',mn:['定—序—资—时—计—控'],
+  l:[
+   '{{c:项目时间管理}}：在项目进展过程中，为了确保项目能够在{{r:规定的时间内}}实现项目目标，对项目{{r:活动进度及日程安排}}所进行的管理过程。',
+   '# 六个工作过程（顺序，必背）',
+   '{{p:① 项目活动定义}} → {{p:② 项目活动排序}} → {{p:③ 项目资源估算}} → {{p:④ 项目持续时间估算}} → {{p:⑤ 项目进度计划制定}} → {{p:⑥ 项目进度控制}}',
+   '时间管理、成本管理、质量管理并称项目管理的{{c:「三大管理」}}。'
+  ]},
+ {id:'19',t:'活动定义与 WBS',pg:'管理一 P37–38',tags:['大纲④','必考'],keys:'首要基础工作 · 按可交付成果分解 · 活动清单',
+  l:[
+   '{{c:项目活动定义}}：时间管理的{{r:首要基础工作}}——确认和描述一些特定的活动，完成了这些活动便意味着完成了 WBS 中的工作任务和工作包。',
+   '{{c:WBS（工作分解结构）}}：创建 WBS 是把项目工作{{r:按阶段可交付成果}}分解成较小的、更易于管理的组成部分的过程（属范围管理，是活动定义的输入/范围基准）。',
+   '依据：范围基准、项目制约因素、组织积累的相关资源。',
+   '工具：活动分解技术、模板法、滚动计划法、专家判断法。',
+   '结果：{{p:活动清单、活动属性、里程碑清单}}。'
+  ]},
+ {id:'20',t:'双代号网络图（箭线图法 ADM）',pg:'管理一 P40–43',tags:['大纲④','必考'],keys:'三要素 · 虚工作 · 起点终点唯一 · 无循环 · 自左向右',mn:['箭线表工作','节点表事件','虚箭只连逻辑'],
+  l:[
+   '{{c:箭线图法（ADM）}}又称双代号网络图法：用{{p:箭线代表活动}}，用{{p:节点表示活动之间的关系}}；由{{p:工作、节点、线路}}三个基本要素组成。',
+   '{{p:① 工作（活动/作业/工序）}}：用一根箭线和两个圆圈表示——名称写在箭线上方、时间写在箭线下方，箭尾表示开始、箭头表示结束；圆圈中两个号码代表该工作名称。分{{p:实工作}}（消耗时间与资源，实箭线）与{{p:虚工作}}（虚箭线）。',
+   '{{p:② 节点（事件）}}：箭线的出发和交汇处所画的圆圈，标志前面若干工作的结束和允许后面若干工作开始的{{r:时间点}}；{{x:不消耗时间或资源}}，只起连接作用；分{{p:起点节点、终点节点、中间节点}}。',
+   '{{p:③ 线路}}：从起点节点开始，沿箭线方向连续通过一系列箭线与节点，最后到达终点节点的通路。',
+   '{{c:虚工作}}：{{x:既不消耗时间，也不消耗资源}}，用虚箭线表示，{{r:只表示相邻前后工作之间的逻辑关系}}。',
+   '紧前/紧后：只有当一项工作在另一项工作完成以后方能开始、且中间不插入其他工作时，另一项即为其{{p:紧前工作}}（反之称{{p:紧后工作}}）。',
+   '# 绘制原则（9 条，考点密集）',
+   '① 必须正确表达各项工作之间的相互制约和相互依赖关系；② 网络图应{{p:只有一个起点节点和一个终点节点}}（多目标计划除外）；③ 除终点和起点外，不允许出现没有内向箭线或没有外向箭线的节点；④ 除始点终点外所有事件前后都要用箭线连接、不可中断；⑤ {{p:不允许出现循环回路}}；⑥ 不允许出现重复编号的节点，一条箭线及其节点只代表一项工作；⑦ 箭线应保持{{p:自左向右}}，不出现箭头向左或偏左；⑧ 不允许出现没有箭尾节点或没有箭头节点的箭线；⑨ 所有节点都必须编号，且{{p:箭尾节点代号小于箭头节点代号}}。'
+  ]},
+ {id:'21',t:'资源估算与活动持续时间估算',pg:'管理一 P44–48',tags:['大纲④'],keys:'资源两类 · 定额 · 类推两前提 · 三点估计 · 储备分析',mn:['乐观悲观各一份','最可能占四份','工作量×生产率'],
+  l:[
+   '{{c:项目资源估算}}：确定完成项目活动所需资源（人力、设备、材料等）的{{r:种类、数量}}，从而为成本估算提供信息；资源分{{p:可无限使用的资源}}（简单劳动力、普通设备）与{{p:有限使用资源}}（大型进口设备）。',
+   '资源估算工具：专家判断法、多方案选择、{{p:定额法}}、项目管理软件、{{p:自下而上估算法}}、资源计划矩阵、资源数据表、资源需求甘特图。',
+   '{{c:定额}}：在合理的劳动组织和合理使用材料、机械的条件下，{{r:预先规定完成单位合格产品的消耗的资源数量标准}}；测算思路＝先算工料用量定工料合价，再按管理层次/用途/物质内容/成本性质汇总成册。',
+   '{{c:活动持续时间估算}}（工期估计）：依据项目规范、资源和相关信息，对完成各种活动所需时间进行估算。',
+   '工具① {{p:类推估算法}}：以过去类似项目的实际时间为估算基础；结果可信的两个前提＝① 今昔活动不仅表面相似、{{r:本质上类似}}；② 类推专家{{r:经验丰富}}。',
+   '工具② {{p:参数估算法}}：{{c:工作量 × 生产率}} → 活动持续时间。',
+   '工具③ {{p:三点估计法}}（PERT 的一部分）：最可能 t<sub>m</sub>、乐观 t<sub>o</sub>、悲观 t<sub>p</sub>',
+   '@<div class="frm">t<sub>e</sub> = ( t<sub>o</sub> + 4·t<sub>m</sub> + t<sub>p</sub> ) / 4　　<span style="color:#7b8b98;font-size:13px">（课件 P48 公式）</span></div>',
+   '工具④ {{p:储备分析}}：以{{r:应急时间 / 时间储备 / 缓冲时间}}应对时间风险；可为估算值的比例、固定时间或由定量风险分析确定；随项目进展与信息准确程度增、减或取消，并与其他假设条件一起形成文档。'
+  ]},
+ {id:'22',t:'进度规划与进度控制',pg:'管理一 P49–50',tags:['大纲④'],keys:'起止日期 · 关键路径 · 进度基准 · 甘特图',
+  l:[
+   '{{c:项目进度规划（活动进度规划）}}：根据活动定义、排序、持续时间估算与所需资源，{{r:确定各项活动的起始日期和完成日期}}。',
+   '工具：进度网络分析、{{p:关键路径法（CPM）}}、{{p:关键链法（CCM）}}、资源均衡分析、假设场景分析、时间提前量和滞后量、{{p:进度压缩}}、计划评审技术（PERT）、图形评审技术。',
+   '结果：{{p:项目进度计划、进度基准、进度数据}}、更新的项目文档；表达形式＝{{p:甘特图、里程碑图}}。',
+   '{{c:项目进度控制}}：依据进度计划对实际进展进行对比、分析和调整。① 确定进度是否发生变化，找出原因与纠正措施；② 对影响进度变化的因素进行控制，使其向利于目标实现的方向发展。工具含进度报告、绩效衡量技术、进度比较横道图、偏差分析、变更控制系统。'
+  ]}
+]},
+
+{id:'04',no:'04',title:'成本 · 质量 · 风险管理',sub:'成本构成与两法 · CVP · 估算与预算 · 质量三过程 · 风险六过程',items:[
+ {id:'23',t:'项目成本的含义与构成',pg:'管理一 P51',tags:['大纲④','大纲⑤','必考'],keys:'货币总和 · 三种口径 · 数量内部 · 单价外部',
+  l:[
+   '{{c:项目成本}}（项目费用 / 项目造价）：为实现项目目标而开展各种活动所{{r:消耗资源的货币总和}}。',
+   '{{c:项目成本管理}}：为保证项目实际发生的成本{{r:不超过项目预算成本}}所进行{{p:成本估算、成本预算和成本控制}}等方面的管理过程和活动。',
+   '# 项目成本的构成（三种划分口径）',
+   '① {{p:按与项目的形成关系}}：{{p:项目直接成本}}（直接人工成本、直接材料成本）＋{{p:期间成本}}（与项目无直接关系，如筹资成本、税金及项目管理成本——人工费、固定资产使用费、保险费等）',
+   '② {{p:按项目生命期阶段}}：项目决策和界定成本、项目设计成本、项目资源获取成本、项目实施成本',
+   '③ {{p:按成本性态}}：固定成本、变动成本、混合成本（见条目 24）',
+   '影响成本的因素：{{p:项目工期、项目质量、项目范围、项目耗用资源的数量与单价}}。',
+   '@<div class="frm">项目成本 ∝ <b>资源数量</b> × <b>资源单价</b><br><span style="color:#7b8b98;font-size:13px">数量＝内部因素、相对可控；单价＝外部因素、相对不可控</span></div>',
+   '! 常见陷阱：把「数量」与「单价」的可控性说反——{{x:数量内部可控、单价外部不可控}}。'
+  ]},
+ {id:'24',t:'固定成本、变动成本、混合成本与两种成本法',pg:'管理一 P52–53',tags:['大纲④','必考','易混'],keys:'性态三分类 · 变动成本法 vs 完全成本法 · 存货吸收',mn:['固定→期间费用','变动→产品成本','两法定在固定制造费用'],
+  l:[
+   '{{c:固定成本}}：总额在一定期间和一定业务量范围内，{{r:不受业务量变动的影响}}而保持固定不变的成本。例：行政管理人员的工资、办公费、财产保险费、不动产税',
+   '{{c:变动成本}}：总额在一定期间和一定业务量范围内，随业务量变动而{{r:呈正比例变动}}。例：直接材料费、产品包装费、按件计酬的工人薪金、按加工量计算的固定资产折旧费',
+   '{{c:混合成本}}：{{r:「混合」了固定成本和变动成本两种不同性态}}的成本',
+   '# 变动成本法 vs 完全成本法（易混）',
+   '{{p:变动成本法}}：计算产品成本时{{r:只包括}}产品生产过程中消耗的直接材料、直接人工和制造费用中的{{p:变动性部分}}；制造费用中的{{p:固定性部分}}视为{{r:期间成本}}，从相应期间的收入中{{r:全部扣除}}。',
+   '{{p:完全成本法（传统成本核算）}}：不仅包含直接材料、直接人工，还包括{{r:全部的制造费用}}（变动性的与固定性的）。',
+   '一句话区别：{{x:固定性制造费用进不进产品成本}}——完全成本法「进」（被存货吸收），变动成本法「不进」（当期费用化）。',
+   '! 推论：{{p:产大于销}}时，完全成本法利润 {{p:高于}} 变动成本法（固定制造费用被期末存货吸收）；产销平衡时两者相等。'
+  ]},
+ {id:'25',t:'成本估算与成本预算',pg:'管理一 P54–57',tags:['大纲⑤','必考','易混'],keys:'估算六工具 · 预算中心任务 · 成本基准',mn:['估算：要花多少钱','预算：钱怎么分、分到哪','基准：以后拿它当尺子'],
+  l:[
+   '{{c:项目成本估算}}：为实现项目目标，根据活动资源估算所确定的资源需求以及市场上各项资源的价格信息，对项目所需资源的{{r:全部成本}}进行估算；在{{p:不确定性程度很大}}的情况下进行，应{{p:随着项目进展而适当调整}}。',
+   '估算依据：范围基准、项目进度计划、项目人力资源计划、风险登记册、项目的制约因素、组织积累的相关资源。',
+   '估算工具：{{p:自上而下估算、参数模型估算法、自下而上估算、应急储备金分析、项目成本管理估算软件、供应商投标分析}}。',
+   '估算结果：{{p:项目活动成本估算、项目成本估算依据}}、更新的项目文档。',
+   '{{c:项目成本预算}}：确定各项活动的{{r:成本定额}}、确定项目{{r:应急准备金的标准和使用规则}}，从而为测量项目实际绩效提供标准和依据的管理工作（含直接人工、咨询服务、资源采购、应急储备金预算）。',
+   '{{c:中心任务}}：{{r:将项目成本估算的结果分配到项目的各项活动中}}，估计各活动的资源需要量。',
+   '预算工具：项目成本累积汇总、应急储备金分析、专家判断法、资源均衡分析；结果：{{p:成本基准、项目资金需求}}、更新的项目文档。',
+   '! 辨析金句：{{x:估算＝算出「要花多少钱」；预算＝把钱按活动与时间分配、形成成本基准}}。'
+  ]},
+ {id:'26',t:'本量利分析（CVP）与盈亏临界点',pg:'管理一 P58–60',tags:['大纲④','必考'],keys:'CVP · 四假设 · 贡献毛益 · 贡献毛利率 · 保本点',mn:['收＝变＋固','临界销量＝固定成本÷单位贡献毛益','临界销售额＝固定成本÷贡献毛利率'],
+  l:[
+   '{{c:本量利分析（CVP，cost-volume-profit analysis）}}：对{{r:成本、业务量和利润}}之间的内在规律进行系统性分析的方法；基于动态环境，需要在理论上作出一系列基本假设。',
+   '# 四个基本假设',
+   '① {{p:相关范围假设}}：更确切是「在一定期间和一定业务量范围内」——含{{p:期间假设}}（固定性/变动性均体现在特定期间内）与{{p:业务量假设}}（成本性态与 CVP 分析基于一定业务量范畴）',
+   '② {{p:模型线性假设}}：收入、成本与业务量之间按线性关系处理',
+   '③ {{p:产销平衡假设}}　④ {{p:品种结构不变假设}}',
+   '{{c:盈亏临界点}}（盈亏分歧点 / 保本点 / 两平点）：{{r:收入和成本刚好相抵}}时的销售量或销售额，是{{r:本－量－利分析的基础}}。',
+   '@<div class="frm">销售收入 ＝ 变动成本 ＋ 固定成本　⇒　V·SP ＝ V·VC ＋ FC<br><b>盈亏临界点销量 V ＝ FC ÷ (SP − VC)</b><br><b>盈亏临界点销售额 ＝ FC ÷ [(SP − VC)/SP] ＝ FC ÷ 贡献毛利率</b><br><span style="color:#7b8b98;font-size:13px">FC 固定成本、VC 单位变动成本、SP 单价、V 销量；(SP − VC) 为单位产品贡献毛益</span></div>',
+   '符号关系：{{p:(SP − VC)}}＝单位产品{{c:贡献毛益}}；{{p:(SP − VC)/SP}}＝{{c:贡献毛利率}}。',
+   '盈亏临界图：固定成本置于变动成本之下，清楚表明固定成本不随业务量变动；企业利润高低取决于销售收入与总成本的对比（销售收入取决于销量与单价，总成本取决于变动成本与固定成本）。',
+   '结论：只要{{x:单价高于单位变动成本}}（否则销量越大亏损越多），固定成本就可以获得补偿，理论上盈亏临界点存在。'
+  ]},
+ {id:'27',t:'项目成本控制',pg:'管理一 P61–62',tags:['大纲④'],keys:'成本基准 · 偏差 · 及时分析绩效 · 与其他控制结合',
+  l:[
+   '{{c:项目成本控制}}：按照事前确定的{{r:项目成本基准}}，通过运用各种方法，对项目实施过程中所耗费资源的使用情况进行管理控制，以确保项目的实际成本{{r:限定在成本预算范围内}}的过程。',
+   '主要目的：对造成{{p:实际成本与成本基准计划发生偏差}}的因素施加影响，保证其向有利方向发展；同时对已发生和正在发生偏差的各项成本进行管理，确保项目顺利完成。',
+   '要点①：必须与范围变更、进度计划变更和项目质量控制等{{r:其他控制过程紧密结合}}，防止因单纯控制成本而出现范围、进度、质量方面的问题。',
+   '要点②：有效控制的关键是{{r:及时分析项目成本的绩效}}，尽早发现成本管理无效和出现偏差的原因，在成本失控之前采取纠正措施。',
+   '信息流：成本基准 + 工作绩效数据 → 工作绩效测量结果 → 变更请求 → 实施整体变更控制。'
+  ]},
+ {id:'28',t:'项目质量管理（质量规划 / 保证 / 控制）',pg:'管理一 P63–66',tags:['大纲④','必考','易混'],keys:'适应性 · ISO · 三过程 · 质量基准 · 确认的可交付成果',mn:['朱兰：适应性','ISO：能力特性总和','规划定标准','保证查过程','控制查结果'],
+  l:[
+   '质量定义：{{p:朱兰（J.M.Juran）}}——质量是产品的{{r:适应性}}，即产品在使用时能够{{r:满足用户需要的程度}}；{{p:ISO}}——质量是反映实体（产品、过程或活动等）{{r:满足明确的和隐含需要的能力特性的总和}}。',
+   '{{c:项目质量管理}}：实施项目组织中，为了满足项目最终应当满足的要求而{{r:确定质量方针、目标和责任}}的所有活动；含{{p:质量规划、质量保证、质量控制}}三个主要工作过程。',
+   '{{p:① 项目质量规划}}：为实现项目目标而对项目质量管理进行规划——制定项目质量目标、确定拟采用的质量体系目标及其所要求的活动。结果＝质量管理计划、{{p:质量测量指标}}、{{p:质量核对表}}、过程改进计划、{{p:质量基准}}。',
+   '{{p:② 项目质量保证}}：为保证质量计划顺利实施，对质量计划的执行情况进行{{r:经常性的评估、核查和改进}}，使项目质量能够满足客户要求。结果＝工作绩效信息、变更请求、更新的项目管理计划与项目文件。',
+   '{{p:③ 项目质量控制}}：为保证产品质量符合要求，在项目实施过程中对质量实际情况进行{{r:监督}}，判断其是否符合相关质量标准，并{{r:分析产生质量问题的原因}}、制定相应措施，确保项目质量{{r:持续不断地改进}}。结果＝质量控制测量结果、确认的变更、{{p:确认的可交付成果}}。',
+   '! 一句话区分：{{x:规划＝定标准（计划）；保证＝查过程（做对过程）；控制＝查结果（纠正不合格）}}。'
+  ]},
+ {id:'29',t:'项目风险的含义与特征',pg:'管理一 P67',tags:['大纲④'],keys:'客观性 · 可转化性 · 相对性 · 阶段性 · 奈特',mn:['威雷特：不确定的客观体现','奈特：可测定的不确定性','武井勋：特定环境时间的经济损失'],
+  l:[
+   '三位学者对风险的说法：{{p:威雷特}}——风险是关于{{r:不希望发生的事件发生的不确定的客观体现}}；{{p:奈特（F.H.奈特）}}——风险是{{r:可测定的不确定性}}；{{p:武井勋}}——风险是在特定环境和特定时间内自然存在的导致{{r:经济损失的变化}}。',
+   '风险是一种{{p:随机现象}}，具有 4 个特点：{{p:① 客观性 ② 可转化性 ③ 相对性 ④ 阶段性}}。',
+   '{{c:项目风险}}：由于项目所处的环境和条件的不确定性，以及受干系人主观上不能准确预见或控制等因素影响，使项目最终结果与干系人期望产生偏离、并给干系人带来{{r:损失的可能性}}。',
+   '{{c:项目风险管理}}：通过{{r:风险识别和风险评估}}去认识项目的风险，并以此为基础合理地使用各种{{r:风险应对和监控}}，妥善处理风险事件所造成的不利后果，以{{p:最低的成本}}保证项目总体目标的实现。'
+  ]},
+ {id:'30',t:'项目风险管理的六个过程',pg:'管理一 P68–70',tags:['大纲④','必考'],keys:'规划 → 识别 → 定性 → 定量 → 应对 → 监控',mn:['先识别，再定性','只对重大风险做定量'],
+  l:[
+   '六过程：{{p:风险管理规划}} → {{p:风险识别}} → {{p:风险定性分析}} → {{p:风险定量分析}} → {{p:风险应对}} → {{p:风险监控}}',
+   '{{p:风险管理规划}}：确定一套全面、协调一致的风险管理策略和方法并形成文件——含 1）确定参与风险活动的组织成员 2）制定实施行动方案和方式 3）提供框架、途径和方法 4）确定判断风险的依据 5）选择适合的风险管理方法。',
+   '{{p:风险识别}}：明确项目可能存在的风险及其产生的原因，描述这些风险的特征并对风险归类（辨识哪些风险可能影响项目，记录其特征、来源及分类）。',
+   '{{p:风险定性分析}}：通过分析风险{{r:发生的概率}}、发生后对项目目标的{{r:影响程度}}，对已识别风险的{{r:优先级}}进行评估。',
+   '{{p:风险定量分析}}：在定性分析后，对{{r:排序在前、具有潜在重大影响}}的风险再作量化分析，定量评价风险概率和影响程度。',
+   '{{p:风险应对}}：综合考虑风险来源、风险事件与影响程度、发生可能性与危害程度、风险等级，确定采取何种应对措施及实施方式。',
+   '{{p:风险监控}}：在整个项目生命期按风险管理计划对风险事件实施控制——追踪已识别风险、观察清单中的风险、重新分析现有风险、监测{{p:应急计划的触发条件}}、监测残余风险、审查应对策略的实施并评估其效力。',
+   '! 陷阱：「要对所有已识别风险逐一做定量分析」→ {{p:错}}，只对排在前面的重大风险做。'
+  ]}
+]}
+];
+</script>
+
+<script>
+CH.push(
+{id:'05',no:'05',title:'IC 产品开发与项目管理',sub:'分类 · 设计流程 · 制造 · 验收 · 工艺与成本 · 立项',items:[
+ {id:'31',t:'集成电路的分类与集成度',pg:'管理二 P3–4',tags:['大纲⑤'],keys:'功能 · 工艺 · 集成度 · 应用 · 外形',mn:['SSI 百、MSI 千、LSI 万—十万','VLSI 百万—千万、ULSI 亿、GLSI 十亿'],
+  l:[
+   '{{p:按功能结构}}：模拟集成电路（Analog IC）、数字集成电路（Digital IC）、数模混合集成电路（Mixed IC）',
+   '{{p:按制作工艺}}：半导体集成电路——{{p:双极型（Bipolar）、CMOS、BiCMOS、BCD}}（Bipolar-CMOS-DMOS）；膜集成电路——厚膜、薄膜',
+   '{{p:按应用领域}}：标准通用集成电路、{{p:专用集成电路（ASIC）}}；{{p:按外形}}：圆形、扁平型、双列直插型、方形阵列型',
+   '# 按集成度高低分类（表必背）',
+   '@<div class="tbl"><table><thead><tr><th>年代</th><th>集成电路规模</th><th style="text-align:center">集成度</th></tr></thead><tbody><tr><td>1960 年以前</td><td>分离元件</td><td align="center">1</td></tr><tr><td>20 世纪 60 年代前期</td><td>小规模集成电路 SSI</td><td align="center">&lt; 10<sup>2</sup></td></tr><tr><td>20 世纪 60 年代中期</td><td>中规模集成电路 MSI</td><td align="center">10<sup>2</sup>~10<sup>3</sup></td></tr><tr><td>60 年代后期—70 年代中期</td><td>大规模集成电路 LSI</td><td align="center">10<sup>3</sup>~10<sup>5</sup></td></tr><tr><td>70 年代中期—80 年代后期</td><td>超大规模集成电路 VLSI</td><td align="center">10<sup>5</sup>~10<sup>7</sup></td></tr><tr><td>20 世纪 90 年代</td><td>特大规模集成电路 ULSI</td><td align="center">10<sup>7</sup>~10<sup>9</sup></td></tr><tr><td>21 世纪</td><td>巨大规模集成电路 GLSI</td><td align="center">&gt; 10<sup>9</sup></td></tr></tbody></table></div>',
+   '{{c:集成度}}＝{{r:单块芯片上所容纳的元件数目}}（晶体管或有源/无源元件、门数）。'
+  ]},
+ {id:'32',t:'集成电路设计的基本流程与关键文件',pg:'管理二 P7–8',tags:['大纲⑤','必考'],keys:'PDK · DRC · EXT · LVS · GDS-II · 全局最优',mn:['PDK 给规则','DRC 查规则','EXT 提参数','LVS 对电路','GDS-II 交版图'],
+  l:[
+   '{{c:集成电路设计（IC Design）}}：根据电路功能和性能的要求，在正确选择{{p:系统配置、电路形式、器件结构、工艺方案和封装形式}}的情况下，尽量{{r:减小芯片面积、降低设计制造成本、缩短设计周期}}，以保证集成电路{{p:全局最优}}的设计过程。',
+   '{{p:PDK}}（Process Design Kits）：工艺设计文件，设计的基础',
+   '{{p:DRC}}（Design Rule Check）：设计规则检查——版图是否符合工艺规则',
+   '{{p:EXT}}（EXTraction）：参数提取——从版图提取网表与寄生参数',
+   '{{p:LVS}}（Layout-Versus-Schematic）：版图电路对照——版图与原理图一致性验证',
+   '{{p:GDS-II}}（Graphic Design System II）：图形设计文件——最终交付流片的版图数据',
+   '流程顺序：{{p:PDK → 电路/版图设计 → DRC → EXT → LVS → GDS-II → 流片}}',
+   '! 英文全称是选择题常考点，五个缩写务必对上号。'
+  ]},
+ {id:'33',t:'集成电路制造的主要步骤',pg:'管理二 P9',tags:['大纲⑤','必考'],keys:'Fabless · Foundry · 五阶段',mn:['硅片—制造—拣选—封装—终测'],
+  l:[
+   '集成电路从需求提出到生产出最终产品，需要经过{{p:电路设计、制造、封装、测试}}几个步骤（硅圆片 Wafer → 微芯片 Die）。',
+   '产业模式：{{c:无生产线（Fabless）的芯片设计单位}}＋{{c:芯片制造代工厂（Foundry）}}的分工合作——{{r:已成为当今集成电路产业重要的设计和制造模式}}。',
+   '# 制造 5 个主要阶段',
+   '{{p:① 硅片制备　② 芯片制造　③ 芯片测试 / 拣选　④ 装配与封装　⑤ 终测}}'
+  ]},
+ {id:'34',t:'集成电路验收的基本流程',pg:'管理二 P10',tags:['大纲⑤','必考'],keys:'硬件测试三层次 · 财务验收 · 文档归档 · defect/fault/failure',
+  l:[
+   '{{p:硬件测试}}：{{r:集成电路芯片测试 → IC 应用电路测试 → 整机系统测试}}（三层由芯片到整机）',
+   '{{p:财务验收}}：{{r:预算、决算、审计}}　　{{p:文档归档}}：{{r:管理文档、技术文档、财务文档}}',
+   '{{c:集成电路测试}}：对 IC 或模块进行检测，通过{{r:输出响应与预期输出比较}}，以确定或评估 IC 元器件功能和性能的过程。',
+   '测试的作用：{{r:验证设计、监控生产、保证质量、分析失效、指导应用}}；可查看集成电路是否存在不正常状态的{{p:缺陷 defect、故障 fault、失效 failure}}，最终判断是否满足客户需求。'
+  ]},
+ {id:'35',t:'集成电路工艺技术水平与成本的关系',pg:'管理二 P11–13',tags:['大纲⑤','必考'],keys:'7 方面 · 成品率 · 缺陷',mn:['集成度—特征尺寸—片径—面积—封装—电压层数—成品率'],
+  l:[
+   '{{p:① 集成度}}：一个 IC 芯片所包含的元件数目；相关技术有{{p:多层布线结构（9~10 层金属布线）}}、晶片集成 WSI 与三维 3D 集成、系统集成 / 片上系统 SoC。',
+   '{{p:② 特征尺寸（Feature Size / Critical Dimension）}}：器件中{{r:最小线条宽度}}（对 MOS 通常指栅电极所决定的沟道几何长度），也可定义为{{r:最小线条宽度与线条间距之和的一半}}。',
+   '{{p:③ 晶片直径}}：当前主流 8、12、14 英寸，正迈向 18 英寸　{{p:④ 芯片面积}}（Chip Area）',
+   '{{p:⑤ 封装}}：插孔封装 THP、表面安装封装 SMP、系统封装 SiP、WSI 与 3D 集成',
+   '{{p:⑥ 电源电压及布线层数}}：尺寸缩小→电压降低→功耗更低；集成度增大→金属层数增多；故电源电压与布线层数可表征工艺先进与否。',
+   '{{p:⑦ 成品率}}：制造中的关键问题。工艺扰动可能引入{{p:缺陷}}，{{x:缺陷是影响成品率与可靠性的主要因素}}；集成度与芯片面积增加、特征尺寸与栅氧厚度减小，会加剧缺陷的影响。',
+   '金句：{{r:成品率和可靠性是决定半导体产品市场竞争和质量的重要因素；可靠性高的产品必须由成品率高的工艺线来生产}}。'
+  ]},
+ {id:'36',t:'IC 产品设计开发流程与五个过程组',pg:'管理二 P14–15、P23–24',tags:['大纲⑤'],keys:'企划→设计→试做→量产→收尾 · 五过程对应',
+  l:[
+   '@<div class="tbl"><table><thead><tr><th style="width:250px">IC 产品设计开发流程</th><th>对应项目管理过程</th></tr></thead><tbody><tr><td>产品企划</td><td><b>启动过程</b></td></tr><tr><td>产品设计、规划</td><td><b>规划、执行过程</b></td></tr><tr><td>试做（晶圆、封装）</td><td>规划、执行过程（＋监控）</td></tr><tr><td>量产管理：批量实装验证、验收；评价产品特性参数、品质</td><td><b>监控过程</b></td></tr><tr><td>项目结束、移交</td><td><b>收尾过程</b></td></tr></tbody></table></div>',
+   '{{p:启动}}：项目干系人、选定项目经理、项目范围、财务资源',
+   '{{p:运行管理}}：规划项目目标与时间节点、成本；各干系人责任分工与执行；协调人员、资源整合、实施；项目绩效考核、审核、调整',
+   '{{p:收尾}}：项目各协议评估、财务审核、项目各项干系人工作评估',
+   '信息流：发起人 →（项目输入）→ 启动 → 规划 → 执行 → 监控 → 收尾 → 可交付成果 / 项目记录 → 最终用户；过程中持续积累{{p:过程资产}}与{{p:组织积累的相关资源}}。'
+  ]},
+ {id:'37',t:'项目申报、可行性分析与立项',pg:'管理二 P18–22',tags:['了解'],keys:'申报指南 · 市场分析 · 申报书 · 经费预算 · 答辩',
+  l:[
+   '项目目标来源（申报指南）：国家重大专项、国家重点研发计划、国家自然科学基金、国际合作研究计划、预研共用技术、173 项目、各省科技研发项目、各部委与集团科研项目、重点实验室基金等。',
+   '立项流程：{{p:市场需求分析 → 企业生产、成本分析 → 项目可行性分析与申报书撰写 → 项目经费预算 → 项目答辩 → 上报领导 / 董事会 → 产品上线确定项目立项}}',
+   '世界范围对照：7nm 工艺单次流片约 1500 万~5000 万美元，全周期研发约 1.6 亿~3 亿美元——所以立项阶段必须把{{p:经费预算}}与{{p:量产规模}}说清楚。'
+  ]}
+]},
+
+{id:'06',no:'06',title:'IC 项目的成本估算',sub:'两条公式 · 7nm 与 12 英寸晶圆算例 · 答题口径',items:[
+ {id:'38',t:'芯片成本的两条公式',pg:'管理二 P13',tags:['大纲⑤','必考'],keys:'硬件成本 · 晶片成本 · 掩膜成本 · 摊薄 · 良率',mn:['硬件＝(片＋测＋封＋掩)÷成品率','晶片＝晶圆÷(颗数×良率)','掩膜是固定成本，靠量产摊薄'],
+  l:[
+   '@<div class="frm"><b>芯片硬件成本 ＝（晶片成本 ＋ 测试成本 ＋ 封装成本 ＋ 掩膜成本）÷ 最终成品率</b><br><b>晶片成本 ＝ 晶圆成本 ÷（每片晶圆的晶片数 × 晶片成品率）</b></div>',
+   '芯片的制造成本分为：{{p:晶片成本、掩膜成本、测试封装成本}}；其中{{r:工艺的成本就是掩膜成本}}。',
+   '掩膜成本只与{{p:流片层数}}有关、与产量无关，属{{p:固定成本}}，需按{{r:产量摊薄}}；测试封装成本一般按芯片总成本的 {{p:20%}} 计算。',
+   '晶片成本由{{p:晶圆价格、每片晶圆的晶片数、良率}}决定；其中每片晶圆晶片数 ≈ {{c:有效面积 ÷ 芯片面积}}（扣边缘与划片损失）。',
+   '降本三条途径：{{p:提高成品率、增大晶圆直径、缩小芯片面积}}（并靠量产摊薄掩膜与研发投入）。',
+   '! 良率是{{p:第一敏感因素}}：良率从 90% 降到 70%，单颗成本上升约 29%（见条目 39 与算例 53）。'
+  ]},
+ {id:'39',t:'7nm 与 12 英寸晶圆量级数据',pg:'管理二 P16',tags:['大纲⑤','必考'],keys:'单次流片 · 全周期研发 · EUV · 掩膜 · 450cm² · 400 颗 · 20~25 美元',
+  l:[
+   '# 7nm 工艺（成本统计方式不同而略有差异）',
+   '@<div class="tbl"><table><tbody><tr><th style="width:130px">单次流片</th><td>约 <b>1500 万 ~ 5000 万美元</b></td></tr><tr><th>全周期研发</th><td>约 <b>1.6 亿 ~ 3 亿美元</b></td></tr><tr><th>成本上升原因</th><td>需采用 <b>EUV 光刻</b>技术，设备投入与耗材成本高，整体成本比 10nm 提升 <b>10%~20%</b></td></tr><tr><th>掩膜版</th><td>单价约 <b>10~15 万美元/层</b>，层数 <b>80~100 层</b> → 掩膜版费用高达约 <b>1000 万美元</b>（主要构成部分）</td></tr><tr><th>测试封装</th><td>比较低，一般按芯片总成本的 <b>20%</b> 计算</td></tr></tbody></table></div>',
+   '# 12 英寸（30 cm）晶圆算例（课件原数据，考试最可能照此改数）',
+   '有效面积约 {{p:450 cm²}}；单晶圆成本 {{p:8000~10000 美元}}；良品率 {{p:70%~90%}}（台积电等代工厂可超过 90%）。',
+   '按单颗芯片面积 {{p:1 cm²}} 计算：有效芯片数量约 {{p:400 颗}} → 单颗裸芯片成本 {{p:20~25 美元}}。',
+   '验算：{{p:9000 ÷ (400 × 0.9) ＝ 25 美元/颗}}，正好落在课件给的 20~25 美元区间。'
+  ]},
+ {id:'40',t:'IC 成本估算的三条答题口径',pg:'管理二 P13、P16',tags:['大纲⑤','必考'],keys:'三句话模板 · 固定成本摊薄 · 良率敏感',
+  l:[
+   '① 成本构成：分为{{p:晶片（裸片）成本、掩膜成本、测试封装成本}}，并除以{{p:最终成品率}}折算为合格品成本。',
+   '② {{p:掩膜成本是固定成本}}（与流片层数相关），需按{{r:产量摊薄}}——产量越大单颗分摊越少，因此 IC 项目必须靠{{r:规模化量产}}摊薄研发与掩膜投入。',
+   '③ 晶片成本由{{p:晶圆价格、每片晶圆颗数、良率}}决定；{{p:提高成品率、增大晶圆直径、缩小芯片面积}}是主要降本途径；{{x:成品率与可靠性是决定市场竞争和质量的重要因素}}。',
+   '! 若有算例，末尾补一句量化结论，例如「产量由 20 万颗增至 100 万颗，单颗成本由 86.7 美元降至 44 美元」。'
+  ]}
+]},
+
+{id:'07',no:'07',title:'必背简答题（11 题）',sub:'按大纲 5 条覆盖 · 先自己默写再看要点',items:[
+ {id:'41',t:'简答 1：什么是项目？项目的基本特征有哪些？',pg:'答案见条目 01',tags:['简答','必考'],keys:'定义 · 8 特征 · 小结',
+  l:[
+   '答：项目是在一定{{p:时间、成本、人力资源、环境}}等约束条件下，为了达到{{p:特定的目的}}所从事的{{r:一次性任务}}。',
+   '特征：① {{p:一次性}}（有明确起止时间，不会在同样的条件下再度发生）② {{p:独特性}}（创造有别于其他项目的产品和服务）③ {{p:目标明确性}} ④ {{p:组织的临时性和开放性}}（团队非静止不变，可通过合作、协议组合）⑤ {{p:风险性}} ⑥ {{p:资源制约性}} ⑦ {{p:创新性}} ⑧ {{p:过程性}}',
+   '小结：正因为项目具有一次性与独特性，才需要用项目管理的方式对时间、成本、质量进行权衡与控制。'
+  ]},
+ {id:'42',t:'简答 2：简述项目管理的含义、特征与要素',pg:'答案见条目 05',tags:['简答','必考'],keys:'定义 · 5 层理解 · 4 特征 · 要素',
+  l:[
+   '含义：以{{p:项目及其资源}}为对象，运用系统的理论和方法对项目进行高效率的{{r:计划、组织、实施和控制}}，以实现项目目标的管理方法体系。',
+   '理解：主体＝{{p:项目经理}}；客体＝{{p:项目本身}}；职能＝计划、组织、协调或控制；任务＝对项目及其资源进行计划、组织、协调、控制；目的＝{{p:实现项目的目标}}。',
+   '特征：① 具有{{p:创造性}} ② 是一项复杂工作、具有{{p:较强的不确定性}} ③ 需要{{p:专门的组织和团队}} ④ {{p:项目经理的作用非常重要}}。',
+   '要素：三要素（质量、时间、成本）／四要素（范围、质量、时间、成本）／五要素（再加组织）／六要素（再加客户满意度）。'
+  ]},
+ {id:'43',t:'简答 3：项目管理有哪些工作过程？九大知识领域是什么？',pg:'答案见条目 06、07',tags:['简答','必考'],keys:'五过程定义 · 九领域 · 三大管理',
+  l:[
+   '{{p:启动}}：定义一个项目（或阶段）的工作与活动，决策其起动与否并决定能否推进；出项目章程、干系人登记表与策略。',
+   '{{p:规划}}：拟定并改进项目目标、工作计划方案、资源计划和成本预算，从备选方案中选择最佳方案。',
+   '{{p:执行}}：组织协调任务、人员与其他资源，激励团队完成计划，形成可交付成果。',
+   '{{p:监控}}：制定标准、定期监控与测量进展，找出实际与计划的偏差并采取纠偏措施。',
+   '{{p:收尾}}：准备移交文件、对项目或阶段正式接受，使项目顺利结束。',
+   '九大知识领域：{{p:整体、范围、时间、成本、质量、人力资源、沟通、风险、采购}}；其中时间、成本、质量称「三大管理」，整体管理居首。'
+  ]},
+ {id:'44',t:'简答 4：比较职能型、项目型与矩阵型组织的优缺点，如何选择？',pg:'答案见条目 09–13',tags:['简答','必考'],keys:'三种结构优缺点 · 7 原则 · 8 因素',
+  l:[
+   '{{p:职能型}}（传统松散，职能经理协调）：＋无重复活动、职能作用充分、人员灵活；−不全面、反应缓慢、不注重客户。',
+   '{{p:项目型}}（微型职能型组织，项目经理全权）：＋决策及时准确、能控制资源、对客户负责；−效率低、项目间缺乏交流。',
+   '{{p:矩阵型}}（两者混合体，分弱／平衡／强矩阵）：＋有效利用资源、能共享专业知识、沟通良好、注重客户；−{{r:双层汇报}}、需平衡权力。',
+   '选择原则：{{p:目标性、整体性、统一指挥、人尽其才、利于控制、适应性、重要性}}。',
+   '影响因素：风险程度、技术新颖性、复杂程度、持续时间、投资规模、客户类型、对内／对外依赖程度——{{x:小而标准短多外→职能型；大而创新长单内→项目型；居中需共享资源→矩阵型}}。'
+  ]},
+ {id:'45',t:'简答 5：什么是里程碑与可交付成果？两者关系如何？',pg:'答案见条目 04',tags:['简答'],keys:'重大事件 · 不耗时 · 有形可核实',
+  l:[
+   '里程碑：项目中的{{p:重大事件}}，通常指一个{{p:主要可交付成果的完成}}；是项目进程的重要标记、规划阶段重点考虑的关键点；{{x:不占用时间、不消耗资源}}；多少因项目而异，可用文字法、图表法表示。',
+   '可交付成果：某种{{p:有形的、可以核实}}的工作成果或事项。',
+   '关系：可交付成果是{{p:实体}}，里程碑是「该成果完成 / 被批准」这一事件的{{p:时间标记}}（如批准可行性研究报告、项目交接）。'
+  ]},
+ {id:'46',t:'简答 6：整体管理的含义、特点与过程；项目章程与项目管理计划',pg:'答案见条目 14–16',tags:['简答','必考'],keys:'协调权衡 · 三性 · 六过程 · 章程 · 主计划',
+  l:[
+   '含义：保证项目各要素相互协调的全部工作和活动过程；从全局、整体观点出发协调时间、成本、质量与资源，在相互影响的目标和备选方案中{{p:权衡利弊}}，消除各单项管理的局限性，满足干系人需求与期望。',
+   '特点：{{p:综合性、全局性、系统性}}。',
+   '六过程：制定项目章程 → 制订项目管理计划 → 指导和管理项目执行 → 监督和控制项目工作 → 实施整体变更控制 → 项目收尾。',
+   '项目章程：客户（购买方）与项目组织（提供方）之间的{{p:初步协议}}，回答「{{r:谁将为谁做什么}}」；是{{p:正式批准项目启动}}的文件，记录干系人需求与期望。',
+   '项目管理计划：全面集成、综合协调项目各方面影响与要求的{{p:整体计划}}，指导整个项目实施与管理的根本依据，又称{{p:项目主计划}}，确定执行、监控及收尾程序。'
+  ]},
+ {id:'47',t:'简答 7：时间管理的过程？WBS？双代号网络图三要素与虚工作？',pg:'答案见条目 18–22',tags:['简答','必考'],keys:'六过程 · WBS · 三要素 · 虚工作 · 三点估计',
+  l:[
+   '六过程：活动定义 → 活动排序 → 资源估算 → 持续时间估算 → 进度计划制定 → 进度控制。',
+   'WBS：把项目工作{{p:按阶段可交付成果}}分解成较小的、更易于管理的组成部分的过程（活动定义以其为输入）。',
+   '双代号网络图三要素：{{p:工作}}（箭线＋两圆圈，上方名称、下方时间）、{{p:节点}}（事件，不耗时间与资源，分起点/终点/中间）、{{p:线路}}（起点沿箭线到终点的通路）。',
+   '虚工作：{{p:不消耗时间与资源}}，用虚箭线表示，{{p:只表示相邻前后工作的逻辑关系}}。',
+   '工期估算与进度工具：三点估计 {{p:t_e = (t_o + 4t_m + t_p)/4}}；关键路径法、关键链法、资源均衡、进度压缩、PERT、甘特图／里程碑图。'
+  ]},
+ {id:'48',t:'简答 8：成本由哪些部分构成？成本管理包括什么？三类成本如何区分？',pg:'答案见条目 23–25',tags:['简答','必考'],keys:'三口径 · 估算/预算/控制 · 三性态 · 两法',
+  l:[
+   '成本：为实现项目目标开展各种活动所消耗资源的{{p:货币总和}}；成本管理＝{{p:成本估算、成本预算、成本控制}}（保证实际成本不超过预算成本）。',
+   '构成：① 按形成关系＝{{p:直接成本}}（直接人工、直接材料）＋{{p:期间成本}}（筹资成本、税金、管理成本等）；② 按生命期＝决策和界定成本、设计成本、资源获取成本、实施成本；③ 按性态＝固定、变动、混合成本。',
+   '固定成本：总额在一定期间和业务量范围内不受业务量变动影响（管理人员工资、办公费、财产保险费、不动产税）。',
+   '变动成本：总额随业务量{{p:呈正比例}}变动（直接材料、包装费、按件计酬薪金、按加工量计算的折旧）。',
+   '混合成本：兼具两种性态。补充：{{p:变动成本法}}只把变动性制造费用计入产品成本，{{p:完全成本法}}计入全部制造费用。'
+  ]},
+ {id:'49',t:'简答 9：什么是本量利分析？有哪些假设？盈亏临界点如何计算？',pg:'答案见条目 26',tags:['简答','必考'],keys:'CVP · 四假设 · 三个公式',
+  l:[
+   '本量利分析：对{{p:成本、业务量和利润}}之间的内在规律进行系统性分析的方法。',
+   '假设：① {{p:相关范围假设}}（期间假设＋业务量假设）② {{p:模型线性假设}} ③ {{p:产销平衡假设}} ④ {{p:品种结构不变假设}}。',
+   '盈亏临界点：收入与成本{{p:刚好相抵}}时的销售量或销售额，是本量利分析的基础。',
+   '公式：V·SP ＝ V·VC ＋ FC ⇒ {{r:V ＝ FC ÷ (SP − VC)}}；(SP − VC)＝单位{{p:贡献毛益}}；{{r:临界销售额 ＝ FC ÷ 贡献毛利率}}，贡献毛利率＝(SP − VC)/SP。',
+   '结论：{{x:单价高于单位变动成本}}时临界点存在；否则销量越大亏损越多。'
+  ]},
+ {id:'50',t:'简答 10：质量管理和风险管理各包括哪些过程？风险有什么特点？',pg:'答案见条目 28–30',tags:['简答'],keys:'质量三过程 · 风险六过程 · 四特点',
+  l:[
+   '质量：{{p:朱兰}}——产品的{{r:适应性}}（满足用户需要的程度）；{{p:ISO}}——实体满足{{r:明确的和隐含需要}}的能力特性的总和。',
+   '质量管理三过程：{{p:质量规划}}（定质量目标与质量体系，出质量管理计划、质量基准）→ {{p:质量保证}}（对执行情况评估、核查、改进）→ {{p:质量控制}}（监督、判断符合性、分析原因、纠正与持续改进）。',
+   '风险管理六过程：{{p:风险管理规划 → 风险识别 → 定性分析（概率与影响→优先级）→ 定量分析（对排序前的重大风险量化）→ 风险应对 → 风险监控}}。',
+   '风险特点：{{p:客观性、可转化性、相对性、阶段性}}；奈特称风险为「{{p:可测定的不确定性}}」。'
+  ]},
+ {id:'51',t:'简答 11：IC 设计流程、制造阶段、验收与成本估算',pg:'答案见条目 32–40',tags:['简答','必考'],keys:'PDK/DRC/EXT/LVS/GDS-II · 五阶段 · 三验收 · 两公式',
+  l:[
+   '设计流程：基于 {{p:PDK}} 设计 → {{p:DRC}} → {{p:EXT}} → {{p:LVS}} → 输出 {{p:GDS-II}} → 流片；目标：减小面积、降低成本、缩短周期，保证{{p:全局最优}}。',
+   '制造五阶段：{{p:硅片制备 → 芯片制造 → 芯片测试/拣选 → 装配与封装 → 终测}}；模式：{{p:Fabless ＋ Foundry}}。',
+   '验收：{{p:硬件测试}}（芯片测试→应用电路测试→整机系统测试）、{{p:财务验收}}（预算、决算、审计）、{{p:文档归档}}（管理/技术/财务文档）。',
+   '成本：芯片硬件成本＝（晶片＋测试＋封装＋掩膜）÷最终成品率；晶片成本＝晶圆成本÷（每片晶圆晶片数×晶片成品率）；{{p:工艺成本即掩膜成本}}。',
+   '量级：7nm 单次流片 1500 万~5000 万美元、全周期研发 1.6 亿~3 亿美元、掩膜约 1000 万美元、测试封装约占 20%；12 英寸晶圆约 400 颗 1 cm² 芯片、单颗裸芯片 20~25 美元。'
+  ]}
+]},
+
+{id:'08',no:'08',title:'计算专项（5 题）',sub:'盈亏临界点 · 晶圆成本 · 掩膜摊薄 · 三点估计 · 两种成本法',items:[
+ {id:'52',t:'算例 1：盈亏临界点（含目标利润与安全边际）',pg:'管理一 P58–60',tags:['计算','必考'],keys:'FC/(SP-VC) · 目标利润 · 安全边际',
+  l:[
+   '# 题目',
+   '某芯片产品固定成本 {{p:FC ＝ 120 万元}}，单价 {{p:SP ＝ 50 元}}，单位变动成本 {{p:VC ＝ 30 元}}。求：(1) 盈亏临界点销量与销售额；(2) 若要实现 {{p:30 万元}}利润，需销售多少；(3) 实际销量 8 万件时的利润与安全边际。',
+   '# 解',
+   '单位产品贡献毛益 ＝ SP − VC ＝ 50 − 30 ＝ {{p:20 元}}。',
+   '(1) 临界销量 ＝ FC ÷ (SP − VC) ＝ 1 200 000 ÷ 20 ＝ {{r:60 000 件}}（6 万件）；临界销售额 ＝ 60 000 × 50 ＝ {{r:300 万元}}（也可用 FC ÷ 贡献毛利率 ＝ 120 ÷ 40% ＝ 300 万元）。',
+   '(2) 目标利润 30 万元：V ＝ (FC ＋ 目标利润) ÷ (SP − VC) ＝ (1 200 000 ＋ 300 000) ÷ 20 ＝ {{r:75 000 件}}（7.5 万件）。',
+   '(3) 利润 ＝ 80 000 × 20 − 1 200 000 ＝ 40 万元；安全边际量 ＝ 8 − 6 ＝ 2 万件，安全边际率 ＝ 2 ÷ 8 ＝ 25%。',
+   '! 易错：把「销售额」写成 FC ÷ 单位贡献毛益（漏乘单价）；目标利润情形忘记把利润加进分子。'
+  ]},
+ {id:'53',t:'算例 2：12 英寸晶圆单颗裸芯片成本与良率敏感性',pg:'管理二 P13、P16',tags:['计算','必考'],keys:'晶圆成本÷(颗数×良率) · 良率敏感',
+  l:[
+   '# 题目',
+   '12 英寸晶圆，有效面积 {{p:450 cm²}}，单片晶圆成本 {{p:9000 美元}}，良率 {{p:90%}}，芯片面积 {{p:1 cm²}}。求每片晶圆的有效芯片数（课件取 400 颗）与单颗裸芯片成本；若良率降至 70% 呢？',
+   '# 解',
+   '每片晶圆晶片数 ≈ 有效面积 ÷ 芯片面积 ＝ 450 ÷ 1 ≈ 450，按课件取 {{p:400 颗}}（扣边缘与划片损失）。',
+   '单颗裸芯片成本 ＝ 晶圆成本 ÷ (每片晶圆晶片数 × 晶片成品率) ＝ 9000 ÷ (400 × 0.9) ＝ {{r:25 美元}}（符合课件 20~25 美元）。',
+   '良率降至 70%：9000 ÷ (400 × 0.7) ≈ {{r:32.1 美元}}，成本上升约 {{p:29%}}。',
+   '! 结论句：{{p:良率是成本的第一敏感因素}}——良率下降 20 个百分点，单颗成本上升近三成。'
+  ]},
+ {id:'54',t:'算例 3：掩膜摊薄与芯片硬件成本',pg:'管理二 P13、P16',tags:['计算','必考'],keys:'掩膜固定成本摊薄 · 两条公式连用',
+  l:[
+   '# 题目',
+   '某 IC 项目：单颗晶片成本 {{p:25 美元}}、测试 {{p:2 美元}}、封装 {{p:3 美元}}；掩膜 {{p:80 层}}、单价 {{p:12 万美元/层}}；最终成品率 {{p:90%}}；产量 {{p:20 万颗}}。求单颗芯片硬件成本；产量提高到 100 万颗呢？',
+   '# 解',
+   '掩膜总费用 ＝ 80 层 × 12 万美元/层 ＝ {{p:960 万美元}}（固定成本）。',
+   '产量 20 万颗：单颗掩膜成本 ＝ 9 600 000 ÷ 200 000 ＝ 48 美元；单颗硬件成本 ＝ (25 ＋ 2 ＋ 3 ＋ 48) ÷ 0.9 ＝ 78 ÷ 0.9 ≈ {{r:86.7 美元/颗}}。',
+   '产量 100 万颗：单颗掩膜成本 ＝ 9 600 000 ÷ 1 000 000 ＝ 9.6 美元；单颗硬件成本 ＝ (25 ＋ 2 ＋ 3 ＋ 9.6) ÷ 0.9 ＝ 39.6 ÷ 0.9 ＝ {{r:44 美元/颗}}。',
+   '结论：产量扩大 5 倍，单颗成本由 86.7 美元降至 44 美元（降幅约 49%）；反过来若良率从 90% 降到 60%，成本变为 78 ÷ 0.6 ＝ 130 美元/颗（↑67%）。',
+   '! 这解释了 IC 项目为何必须追求{{p:规模化量产}}：掩膜与研发属固定投入，只有产量足够大才能摊薄。'
+  ]},
+ {id:'55',t:'算例 4：三点估计法求工期',pg:'管理一 P48',tags:['计算'],keys:'t_e=(t_o+4t_m+t_p)/4',
+  l:[
+   '# 题目',
+   '活动工期三点估计：乐观 {{p:t_o ＝ 6 天}}，最可能 {{p:t_m ＝ 8 天}}，悲观 {{p:t_p ＝ 16 天}}，求估算工期。',
+   '# 解',
+   't_e ＝ (t_o ＋ 4·t_m ＋ t_p) ÷ 4 ＝ (6 ＋ 4×8 ＋ 16) ÷ 4 ＝ 54 ÷ 4 ＝ {{r:13.5 天}}。',
+   '含义：最可能值权重最大（4），乐观与悲观各占 1；结果偏向悲观侧，体现工期估算的保守性。',
+   '! 若题目另问「应急时间/缓冲时间」，用{{p:储备分析}}在总进度表中另行加入，不混入 t_e。'
+  ]},
+ {id:'56',t:'算例 5：变动成本法与完全成本法',pg:'管理一 P53',tags:['计算','易混'],keys:'固定制造费用进不进产品成本',
+  l:[
+   '# 题目',
+   '产量 {{p:10 000 件}}、销量 {{p:8 000 件}}；单位直接材料 20 元、单位直接人工 10 元、单位变动制造费用 5 元；固定制造费用总额 {{p:60 000 元}}；单价 80 元。分别求两种方法下的单位产品成本与当期利润。',
+   '# 解',
+   '{{p:变动成本法}}：单位产品成本 ＝ 20 ＋ 10 ＋ 5 ＝ {{r:35 元}}；固定制造费用 60 000 元全部作期间成本扣除。边际贡献 ＝ 8 000 × (80 − 35) ＝ 360 000 元 → 利润 ＝ 360 000 − 60 000 ＝ {{r:300 000 元}}。',
+   '{{p:完全成本法}}：单位产品成本 ＝ 20 ＋ 10 ＋ 5 ＋ 60 000 ÷ 10 000 ＝ 35 ＋ 6 ＝ {{r:41 元}}；销售成本 ＝ 8 000 × 41 ＝ 328 000 元 → 利润 ＝ 640 000 − 328 000 ＝ {{r:312 000 元}}。',
+   '差异：完全成本法利润高 12 000 元 ＝ 期末存货 2 000 件 × 6 元（固定制造费用被存货吸收）。',
+   '! 一般规律：{{x:产大于销时完全成本法利润高于变动成本法}}（产小于销则相反），产销平衡时两者相等。'
+  ]}
+]}
+);
+</script>
+
+<script>
+/* ================= 数据整理 ================= */
+const CUE = {c:'cue-conclusion', p:'cue-point', r:'cue-recall', t:'cue-concept', x:'cue-contrast', l:'cue-logic'};
+const fmt = s => String(s).replace(/\{\{([cprtxl]):([\s\S]*?)\}\}/g,
+  (m,k,b) => '<mark class="' + CUE[k] + '">' + b + '</mark>');
+const pad = n => String(n).padStart(2,'0');
+const esc = s => String(s).replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+
+const ITEMS = [];
+CH.forEach(c => c.items.forEach(it => { it.ch = c; ITEMS.push(it); }));
+const BYID = {}; ITEMS.forEach(it => BYID[it.id] = it);
+CH.forEach(c => { c.items.forEach((it,i) => it.idx = i+1); });
+
+/* 选择题（单选，24 道） */
+const CHOICE = [
+ {q:'项目的正确含义是：',
+  o:['在同样条件下可反复进行的日常运营工作','在一定时间、成本、人力资源、环境等约束条件下，为了达到特定目的所从事的一次性任务','由职能部门承担的长期性管理工作','以获得利润为唯一目的的投资活动'],
+  a:1,
+  why:'项目管理一 P7 原文：项目是在一定时间、成本、人力资源、环境等约束条件下，为了达到特定的目的所从事的<b>一次性任务</b>。其余选项分别说的是可重复的日常运营、职能部门的长期性工作、以利润为唯一目的的投资活动，都不符合项目“一次性、独特性、目标明确”等特征。'},
+ {q:'下列<b>不属于</b>项目基本特征的是：',
+  o:['一次性与独特性','组织的临时性和开放性','风险性与资源制约性','重复性与标准化'],
+  a:3,
+  why:'项目的 8 个特征是：一次性、独特性、目标明确性、组织的临时性和开放性、风险性、资源制约性、创新性、过程性（P8）。项目恰恰是<b>一次性、不可重复</b>的，“重复性与标准化”属于日常运营的特征。'},
+ {q:'关于里程碑，说法正确的是：',
+  o:['里程碑是项目中的重大事件，通常指一个主要可交付成果的完成','里程碑要占用时间并消耗资源','每个项目的里程碑数量都相同','里程碑只能用图形表示'],
+  a:0,
+  why:'P11：里程碑是项目中的重大事件，通常指一个主要可交付成果的完成；<b>既不占用时间也不消耗资源</b>；多少因项目而异；表示方式有文字法、图表法。'},
+ {q:'关于项目生命期与项目管理工作过程，正确的是：',
+  o:['生命期是启动、规划、执行、监控、收尾五个阶段','两者是同一个概念的不同说法','生命期是启动、规划、执行、收尾四个阶段；工作过程是启动、规划、执行、监控、收尾五个','生命期包含五个阶段，工作过程包含四个'],
+  a:2,
+  why:'P10 生命期为启动、规划、执行、收尾<b>四阶段</b>；P14–15 项目管理工作过程为启动、规划、执行、监控、收尾<b>五个</b>。这是最常见的偷换概念点。'},
+ {q:'项目管理的主体和客体分别是：',
+  o:['客户 / 项目团队','项目团队 / 可交付成果','项目经理 / 项目本身','发起人 / 项目资源'],
+  a:2,
+  why:'P12：项目管理的主体是<b>项目经理</b>，客体是<b>项目本身</b>；职能是计划、组织、协调或控制；目的是实现项目的目标。'},
+ {q:'项目管理的“三要素”是指：',
+  o:['质量、时间、成本','范围、质量、时间','范围、组织、成本','质量、成本、客户满意度'],
+  a:0,
+  why:'P13：三要素＝质量、时间、成本；四要素＝范围、质量、时间、成本；五要素再加组织；六要素再加客户满意度。四要素之间相互制约、此消彼长。'},
+ {q:'在九大知识领域中，居首位、强调“保证项目各要素相互协调、权衡利弊”的是：',
+  o:['项目范围管理','项目时间管理','项目沟通管理','项目整体管理'],
+  a:3,
+  why:'P28–29：项目整体管理是九大知识领域之首，特点是<b>综合性、全局性、系统性</b>，从全局出发协调时间、成本、质量和资源，在相互影响的目标与方案中权衡利弊。'},
+ {q:'“制订项目管理计划”这一工作过程的输出是：',
+  o:['项目章程','项目管理计划（项目主计划）','可交付成果','绩效报告'],
+  a:1,
+  why:'P31：制订项目管理计划的最终成果是<b>项目管理计划文件</b>，它是多个单项计划与项目文件的汇总，又称项目主计划，确定了项目执行、监控及收尾程序。项目章程是“制定项目章程”的输出（P30）。'},
+ {q:'“建立项目组织、确定项目经理”属于项目管理的哪个工作过程？',
+  o:['规划工作过程','执行工作过程','监控工作过程','启动工作过程'],
+  a:3,
+  why:'P10 项目启动阶段内容包括：确定需求目标、项目立项、可行性研究、项目批准、建立项目组织、确定项目经理；P14 启动过程的输出是项目章程、干系人登记表与干系人管理策略。'},
+ {q:'矩阵型组织结构最典型的缺点是：',
+  o:['项目之间缺乏交流','双层汇报、需要平衡权力','资源重复配置、效率低','不注重客户、反应缓慢'],
+  a:1,
+  why:'P22：矩阵型的优点是有效利用资源、共享专业知识、沟通良好、注重客户，缺点是<b>双层汇报、需平衡权力</b>。“项目之间缺乏交流”“资源重复配置、效率低”是项目型的缺点；“不注重客户、反应缓慢”是职能型的缺点。'},
+ {q:'某项目风险大、技术创新性强、周期长、投资大、客户单一，且主要依赖公司内部资源，最适合的组织结构是：',
+  o:['职能型','弱矩阵型','项目型','混合型'],
+  a:2,
+  why:'P26 影响因素表：风险大、技术创新性强、复杂程度大、周期长、投资大、客户单一、内部依赖强 → <b>项目型</b>；职能型对应小而标准、短期、客户多、依赖外部；矩阵型各项居中（“一般”）。'},
+ {q:'结构选择原则中，“因目标设事，因事设机构、定编制，按编制设岗位、定人员，以职责定制度、授权力”体现的是：',
+  o:['目标性原则','整体性原则','统一指挥原则','人尽其才原则'],
+  a:0,
+  why:'P25：这条明确讲“必须反映公司的目标和计划”，属<b>目标性原则</b>。整体性讲分层与系统化；统一指挥讲决策指挥统一；人尽其才讲环境。'},
+ {q:'项目章程的核心作用是：',
+  o:['作为客户与项目组织之间的初步协议，正式批准项目启动，并回答“谁将为谁做什么”','列出项目的工作分解结构（WBS）','确定项目的成本基准与资金需求','评价各干系人的工作绩效'],
+  a:0,
+  why:'P30：项目章程是购买方（客户）与提供方（项目组织）之间达成的<b>初步协议</b>，用来回答“谁将为谁做什么”，是<b>正式批准项目启动</b>的文件。成本基准属成本预算的结果（P57）。'},
+ {q:'双代号网络图（箭线图法 ADM）的三个基本要素是：',
+  o:['工作、时间、成本','箭线、虚工作、关键路径','工作、节点、线路','起点节点、终点节点、里程碑'],
+  a:2,
+  why:'P41：双代号网络图由<b>工作、节点、线路</b>三个基本要素组成。工作用一根箭线和两个圆圈表示；节点只标志工作的结束与开始的瞬间；线路是从起点到终点的通路。'},
+ {q:'关于双代号网络图中的虚工作，正确的是：',
+  o:['虚工作消耗少量时间但不消耗资源','虚工作既不消耗时间也不消耗资源，只表示相邻前后工作的逻辑关系','虚工作是一个节点，不参与编号','虚工作可以构成循环回路'],
+  a:1,
+  why:'P41：虚工作用虚箭线表示，<b>既不消耗时间，也不消耗资源</b>，只表示相邻前后工作之间的逻辑关系。网络图不允许出现循环回路，且只有一个起点、一个终点。'},
+ {q:'某活动乐观工期 t_o＝6 天、最可能 t_m＝8 天、悲观 t_p＝16 天，用三点估计法算得工期为：',
+  o:['8 天','10 天','16 天','13.5 天'],
+  a:3,
+  why:'P48 公式 t_e ＝ (t_o ＋ 4t_m ＋ t_p) ÷ 4 ＝ (6 ＋ 32 ＋ 16) ÷ 4 ＝ 54 ÷ 4 ＝ <b>13.5 天</b>。最可能值权重最大（4），结果偏向悲观侧。'},
+ {q:'创建 WBS（工作分解结构）是把项目工作按什么进行分解？',
+  o:['按职能部门','按阶段可交付成果','按项目成员','按成本科目'],
+  a:1,
+  why:'P37：创建 WBS 是把项目工作<b>按阶段可交付成果</b>分解成较小的、更易于管理的组成部分的过程，属范围管理，是活动定义的输入（范围基准）。'},
+ {q:'项目成本估算与成本预算的结果，正确对应的是：',
+  o:['估算得到成本基准；预算得到活动成本估算','两者结果完全相同，只是叫法不同','估算由质量规划决定；预算由进度控制决定','估算得到活动成本估算及估算依据；预算得到成本基准和项目资金需求'],
+  a:3,
+  why:'P55–57：成本估算的结果是活动成本估算、成本估算依据；成本预算的结果是<b>成本基准</b>与项目资金需求。预算的中心任务是<b>把成本估算结果分配到各项活动</b>。'},
+ {q:'在变动成本法下，制造费用中的固定性部分应当：',
+  o:['作为期间成本，从相应期间的收入中全部扣除','计入产品成本，随销量结转','按产量比例分摊到存货与销货成本','递延到下一期间'],
+  a:0,
+  why:'P53：变动成本法下产品成本<b>只包括</b>直接材料、直接人工和制造费用中的变动性部分；固定性制造费用视为<b>期间成本</b>从当期收入中全部扣除。完全成本法则包括全部制造费用。'},
+ {q:'某产品固定成本 FC＝120 万元，单价 SP＝50 元，单位变动成本 VC＝30 元，则盈亏临界点销量为：',
+  o:['4 万件','7.5 万件','6 万件','2.4 万件'],
+  a:2,
+  why:'P59：V ＝ FC ÷ (SP − VC) ＝ 1 200 000 ÷ (50 − 30) ＝ 1 200 000 ÷ 20 ＝ <b>60 000 件（6 万件）</b>。临界销售额＝60 000×50＝300 万元。（7.5 万件是目标利润 30 万元时的销量。）'},
+ {q:'本量利分析中，理论上盈亏临界点存在的前提是：',
+  o:['单价高于固定成本','销量大于产量','单价高于单位变动成本','固定成本大于变动成本'],
+  a:2,
+  why:'P60：只要<b>销售单价高于单位变动成本</b>（否则销售量越大亏损越多），固定成本就可以获得补偿，所以理论上盈亏临界点是存在的。'},
+ {q:'关于质量保证与质量控制，说法正确的是：',
+  o:['质量保证是对质量计划执行情况进行经常性的评估、核查和改进；质量控制是监督质量实际情况、判断符合性并纠正','质量保证针对产品结果进行检验，质量控制针对过程进行评估','两者属于同一个过程，只是在不同阶段叫法不同','质量控制属于执行过程组，质量保证属于监控过程组'],
+  a:0,
+  why:'P65–66：<b>质量保证</b>＝对质量计划的执行情况作经常性的评估、核查和改进（属执行过程组）；<b>质量控制</b>＝监督实际质量、判断是否符合标准、分析原因并采取措施（属监控过程组）。一句话：保证查过程，控制查结果。'},
+ {q:'项目风险定量分析的对象是：',
+  o:['所有已识别的风险','仅残余风险','仅外部风险','排序在前、具有潜在重大影响的风险'],
+  a:3,
+  why:'P69：定量分析是在定性分析后，对<b>排序在前面、具有潜在重大影响</b>的项目风险再作量化分析，定量评价风险概率和影响程度。'},
+ {q:'把风险定义为“可测定的不确定性”的学者是：',
+  o:['威雷特','F.H.奈特','武井勋','朱兰'],
+  a:1,
+  why:'P67：威雷特＝不希望发生的事件发生的不确定的客观体现；<b>奈特＝可测定的不确定性</b>；武井勋＝特定环境和特定时间内自然存在的导致经济损失的变化；朱兰是质量管理学者（产品的适应性）。'},
+ {q:'集成电路设计流程的正确顺序是：',
+  o:['设计 → LVS → DRC → EXT → GDS-II','PDK → LVS → DRC → EXT → GDS-II','GDS-II → DRC → EXT → LVS → 流片','设计 → DRC → EXT → LVS → GDS-II'],
+  a:3,
+  why:'管理二 P8：基于 <b>PDK</b> 完成设计与版图 → <b>DRC</b> 设计规则检查 → <b>EXT</b> 参数提取 → <b>LVS</b> 版图电路对照 → 输出 <b>GDS-II</b> 图形设计文件交付流片。'},
+ {q:'集成电路制造过程包括 5 个主要阶段，第一个阶段是：',
+  o:['芯片制造','硅片制备','芯片测试 / 拣选','装配与封装'],
+  a:1,
+  why:'管理二 P9：制造 5 阶段＝<b>硅片制备 → 芯片制造 → 芯片测试/拣选 → 装配与封装 → 终测</b>。另有 Fabless 设计单位＋Foundry 代工厂的分工模式。'},
+ {q:'集成电路验收中的“硬件测试”三个层次依次是：',
+  o:['预算、决算、审计','管理文档、技术文档、财务文档','集成电路芯片测试 → IC 应用电路测试 → 整机系统测试','可行性研究 → 立项 → 项目交接'],
+  a:2,
+  why:'管理二 P10：验收含硬件测试（芯片测试→应用电路测试→整机系统测试）、财务验收（预算、决算、审计）、文档归档（管理/技术/财务文档）。'},
+ {q:'关于“特征尺寸”，正确的是：',
+  o:['器件中最小线条宽度；对 MOS 通常指栅电极决定的沟道几何长度，也可定义为最小线条宽度与间距之和的一半','晶圆的有效面积','芯片上金属布线的层数','单块芯片上所容纳的元件数目'],
+  a:0,
+  why:'管理二 P11：特征尺寸（Feature Size / Critical Dimension）＝最小线条宽度，对 MOS 通常指栅电极决定的沟道几何长度，也可定义为最小线条宽度与线条间距之和的一半。其余选项分别对应芯片/晶圆有效面积、金属布线层数、集成度（单块芯片容纳的元件数目）。'},
+ {q:'12 英寸晶圆有效面积约 450 cm²，单片晶圆成本 9000 美元，良率 90%，芯片面积 1 cm²（按课件取 400 颗），则单颗裸芯片成本约为：',
+  o:['约 25 美元','约 10 美元','约 50 美元','约 75 美元'],
+  a:0,
+  why:'管理二 P13：晶片成本 ＝ 晶圆成本 ÷ (每片晶圆晶片数 × 晶片成品率) ＝ 9000 ÷ (400 × 0.9) ＝ <b>25 美元/颗</b>，符合课件给出的 20~25 美元。若良率降为 70%，则约 32.1 美元。'},
+ {q:'关于芯片的掩膜成本，正确的是：',
+  o:['属变动成本，随产量成正比增加','与流片层数无关，只与硅片价格有关','属固定成本，与流片层数相关，产量越大单颗分摊的掩膜成本越低','与最终成品率成正比，良率越低掩膜越贵'],
+  a:2,
+  why:'管理二 P16：掩膜版单价约 10~15 万美元/层、7nm 需 80~100 层，合计约 1000 万美元，属<b>固定成本</b>，靠<b>量产摊薄</b>；良率只影响除以成品率的折算，不改变掩膜本身价格。'},
+ {q:'关于 Fabless 与 Foundry，正确的是：',
+  o:['Fabless 是制造代工厂，Foundry 是设计单位','Fabless 是无生产线的芯片设计单位，Foundry 是芯片制造代工厂，二者分工合作已成为当今 IC 产业重要模式','两者都是封装测试厂','两者都只在集成电路验收阶段出现'],
+  a:1,
+  why:'管理二 P9：无生产线（<b>Fabless</b>）的芯片设计单位与芯片制造代工厂（<b>Foundry</b>）的分工合作，已成为当今集成电路产业重要的设计和制造模式。'}
+];
+
+/* ================= 状态 ================= */
+const KEY = 'pm-handout-v1';
+const DEFAULTS = {view:'notes', ch:'00', filter:'all', qi:0, m:{}, mask:{}, rv:{}, qa:{}, sr:{}, hint:false, quizTab:'choice'};
+let db = Object.assign({}, DEFAULTS);
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (saved && typeof saved === 'object') db = Object.assign(db, saved);
+} catch(e){}
+if (!BYID[db.ch] && db.ch !== 'all') db.ch = '00';
+if (!['notes','recite','quiz'].includes(db.view)) db.view = 'notes';
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
+
+const FILTERS = [
+  {k:'all',   label:'全部',   t:() => true},
+  {k:'must',  label:'必考',   t:it => it.tags.includes('必考')},
+  {k:'outline',label:'大纲点名', t:it => it.tags.some(x => x.startsWith('大纲'))},
+  {k:'qa',    label:'简答',   t:it => it.tags.includes('简答')},
+  {k:'calc',  label:'计算',   t:it => it.tags.includes('计算')},
+  {k:'todo',  label:'未掌握', t:it => db.m[it.id] !== 1},
+];
+const VIEWS = [
+  {k:'notes', label:'章节讲义'},
+  {k:'recite', label:'背诵卡片'},
+  {k:'quiz', label:'选择·简答自测'},
+];
+
+function chapterItems(){
+  if (db.ch === 'all') return ITEMS.slice();
+  const c = CH.find(x => x.id === db.ch);
+  return c ? c.items.slice() : ITEMS.slice();
+}
+function listFor(){
+  const f = FILTERS.find(x => x.k === db.filter) || FILTERS[0];
+  let list = chapterItems().filter(f.t);
+  const term = (db.term || '').trim().toLowerCase();
+  if (term) {
+    list = ITEMS.filter(it => (it.t + ' ' + it.pg + ' ' + it.keys + ' ' + it.tags.join(' ') + ' ' +
+      it.l.join(' ')).toLowerCase().includes(term));
+  }
+  return list;
+}
+
+/* ================= 行渲染 ================= */
+const LINEHTML = {};
+function itemBlocks(it){
+  const out = [];
+  let n = 0;
+  it.l.forEach((raw, i) => {
+    if (raw[0] === '#') { out.push({kind:'minor', html:'<h4 class="minor">' + fmt(raw.slice(1)) + '</h4>'}); return; }
+    if (raw[0] === '!') { out.push({kind:'tip', html:'<p class="tip">' + fmt(raw.slice(1)) + '</p>'}); return; }
+    if (raw[0] === '@') { out.push({kind:'raw', html:raw.slice(1)}); return; }
+    n++;
+    const key = it.id + '-' + i;
+    const body = fmt(raw);
+    LINEHTML[key] = body;
+    out.push({kind:'line', key:key, n:n, body:body});
+  });
+  return out;
+}
+function lineHTML(b, masked){
+  const inner = masked
+    ? '<span>点击揭示第 ' + b.n + ' 条</span>'
+    : '<span>' + b.body + '</span>';
+  return '<button class="line' + (masked ? ' masked' : '') + '" data-act="mask" data-k="' + b.key +
+    '" data-n="' + b.n + '"><i>' + pad(b.n) + '</i>' + inner + '</button>';
+}
+
+/* ================= 讲义视图 ================= */
+function tagsHTML(it){
+  const m = db.m[it.id];
+  return '<div class="tags">' +
+    it.tags.map(t => '<b class="' + (t === '必考' ? 'gold' : '') + '">' + t + '</b>').join('') +
+    (m === 1 ? '<b class="jade">已掌握</b>' : m === 0 ? '<b class="jade">模糊</b>' : '') +
+    '</div>';
+}
+function noteHTML(it){
+  const blocks = itemBlocks(it);
+  const body = blocks.map(b => b.kind === 'line' ? lineHTML(b, !!db.mask[b.key]) : b.html).join('');
+  const margin = it.mn ? '<div class="marginCard"><b>◆ 助记</b>' +
+      it.mn.map(x => '<p>' + x + '</p>').join('') + '</div>' : '';
+  const m = db.m[it.id];
+  return '<section class="note" id="n' + it.id + '">' +
+    '<div class="row"><em class="topicNo">' + it.id + '</em><h3>' + it.t + '</h3></div>' +
+    tagsHTML(it) +
+    '<div class="rowSource"><span>' + it.pg + '</span></div>' +
+    '<div class="noteGrid"' + (it.mn ? '' : ' style="grid-template-columns:1fr"') + '>' +
+      '<div class="lines">' + body + '</div>' + margin +
+    '</div>' +
+    '<div class="noteActions">' +
+      '<button class="btn" data-act="recite:' + it.id + '">背诵这张</button>' +
+      '<button class="btn ghost" data-act="maskItem:' + it.id + '">逐条隐藏 / 显示</button>' +
+      '<span class="sp">掌握度 <select data-rate="' + it.id + '">' +
+        '<option value="-1"' + (m == null ? ' selected' : '') + '>未评价</option>' +
+        '<option value="0"' + (m === 0 ? ' selected' : '') + '>模糊</option>' +
+        '<option value="1"' + (m === 1 ? ' selected' : '') + '>已掌握</option>' +
+      '</select></span>' +
+    '</div>' +
+  '</section>';
+}
+function sidebarHTML(){
+  const rows = CH.map(c => {
+    const done = c.items.filter(it => db.m[it.id] === 1).length;
+    return '<button class="chapter' + (db.ch === c.id ? ' selected' : '') + '" data-act="ch:' + c.id + '">' +
+      '<em>' + c.no + '</em><div><strong>' + c.title + '</strong><span>' + c.sub + '</span></div>' +
+      '<small>' + done + '/' + c.items.length + '</small></button>';
+  }).join('');
+  const ch = CH.find(x => x.id === db.ch);
+  const list = ch ? '<div class="sideList"><div class="lbl">本章条目</div>' +
+    ch.items.map(it => '<button class="' + (db.m[it.id] === 1 ? 'done' : '') + '" data-act="jump:' + it.id + '">' +
+      '<em>' + it.id + '</em><span>' + it.t + '</span></button>').join('') + '</div>' : '';
+  return '<aside><div class="asideTitle">章节目录' +
+    '<button class="' + (db.ch === 'all' ? 'active' : '') + '" data-act="ch:all">全部</button></div>' +
+    rows + list + '</aside>';
+}
+function notesView(){
+  const list = listFor();
+  const ch = CH.find(x => x.id === db.ch);
+  const scope = ch ? ch.items : ITEMS;
+  const done = scope.filter(it => db.m[it.id] === 1).length;
+  const pct = scope.length ? Math.round(done / scope.length * 100) : 0;
+  const q = (db.term || '').trim();
+
+  const grouped = (db.ch === 'all' || q);
+  let body = '';
+  if (!list.length) {
+    body = '<div class="paper"><div class="empty">没有符合条件的条目，换一个筛选或清空搜索。</div></div>';
+  } else if (grouped) {
+    let last = '';
+    body = '<article class="paper manuscript">' + list.map(it => {
+      let head = '';
+      if (it.ch.id !== last) {
+        last = it.ch.id;
+        head = '<div class="division"><small>' + it.ch.no + '　' + it.ch.title + '</small>' +
+          '<p>' + it.ch.sub + '</p></div>';
+      }
+      return head + noteHTML(it);
+    }).join('') + '</article>';
+  } else {
+    body = '<article class="paper manuscript"><div class="division"><small>共 ' + list.length + ' 条</small>' +
+      '<p>先读要点 → 看右侧助记 → 用「背诵这张」自测；掌握度可标记「模糊 / 已掌握」，侧栏会同步计数。</p></div>' +
+      list.map(noteHTML).join('') + '</article>';
+  }
+
+  const chips = FILTERS.map(f => '<button class="chip' + (db.filter === f.k ? ' active' : '') +
+    '" data-act="filter:' + f.k + '">' + f.label + '</button>').join('');
+
+  return '<div class="layout">' + sidebarHTML() + '<div class="body">' +
+    '<section class="hero"><small>项目管理研习录　/　' + (q ? '搜索结果' : ch ? ch.no + ' ' + ch.title : '全部条目') + '</small>' +
+      '<h1>' + (q ? '搜索「' + esc(q) + '」· ' + list.length + ' 条' : ch ? ch.title : '全部条目 · 逐条过一遍') + '</h1>' +
+      '<p class="sub">' + (q ? '在全部 ' + ITEMS.length + ' 条中检索标题、页码、关键词与正文；清空搜索框回到章节' : ch ? ch.sub : '共 ' + ITEMS.length + ' 条，来自项目管理（一）（二）课件与课程小结要求') + '</p>' +
+      '<div class="progress"><div class="track"><i style="width:' + pct + '%"></i></div>已掌握 ' + done + ' / ' + scope.length + '</div>' +
+    '</section>' +
+    '<div class="toolbar">' + chips +
+      '<div class="right">' +
+        '<button class="btn ghost" data-act="maskAll">逐条背诵（全隐藏）</button>' +
+        '<button class="btn ghost" data-act="showAll">显示全部</button>' +
+      '</div>' +
+    '</div>' +
+    '<details class="legendBox"><summary>高亮标注怎么读</summary><div class="legend">' +
+      '<b>背</b><mark class="cue-recall">绿下划线＝必背原话</mark>' +
+      '<b>结</b><mark class="cue-conclusion">黄底＝核心结论</mark>' +
+      '<b>念</b><mark class="cue-concept">青字＝概念术语</mark>' +
+      '<b>比</b><mark class="cue-contrast">青下划线＝易混对比</mark>' +
+      '<b>因</b><mark class="cue-logic">暗红＝因果/逻辑</mark>' +
+    '</div></details>' +
+    body + '</div></div>';
+}
+
+/* ================= 背诵卡片视图 ================= */
+function blocksRevealHTML(it, shown){
+  const blocks = itemBlocks(it);
+  return blocks.map((b, i) => {
+    if (i < shown) return b.kind === 'line' ? '<div class="line"><i>' + pad(b.n) + '</i><span>' + b.body + '</span></div>' : b.html;
+    if (b.kind === 'line')
+      return '<button class="line masked" data-act="revealTo:' + it.id + ':' + (i + 1) + '"><i>' + pad(b.n) +
+        '</i><span>点击揭示第 ' + b.n + ' 条</span></button>';
+    return '<button class="line masked" data-act="revealTo:' + it.id + ':' + (i + 1) + '"><i>·</i><span>点击揭示此处内容</span></button>';
+  }).join('');
+}
+function reciteView(){
+  const list = listFor();
+  if (!list.length) return '<div class="paper"><div class="empty">当前筛选下没有条目。</div></div>';
+  if (db.qi >= list.length) db.qi = 0;
+  const it = list[db.qi];
+  const shown = db.rv[it.id] || 0;
+  const total = itemBlocks(it).length;
+  const keys = String(it.keys).split(/[·、]/).map(s => s.trim()).filter(Boolean);
+  const m = db.m[it.id];
+  const body = shown > 0
+    ? '<div class="faceList">' + blocksRevealHTML(it, shown) + '</div>'
+    : '<p class="dim">先自己回忆，再翻看 ' + total + ' 条要点</p>';
+  return '<section class="paper recall">' +
+    '<div class="row"><span>' + it.ch.no + '　' + it.ch.title + '　·　' + pad(db.qi + 1) + ' / ' + pad(list.length) + '</span>' +
+      '<span>' + it.pg + '</span></div>' +
+    '<div class="face">' +
+      '<div class="orn">◆</div>' +
+      tagsHTML(it) +
+      '<h2>' + it.t + '</h2>' +
+      (db.hint ? '<div class="keywords">' + keys.map(k => '<span>' + k + '</span>').join('') + '</div>' : '') +
+      body +
+      '<div class="reveal">' +
+        '<button class="btn" data-act="hint">' + (db.hint ? '收起关键词' : '关键词提示') + '</button>' +
+        '<button class="btn primary" data-act="revealAll:' + it.id + '">显示答案</button>' +
+        '<button class="btn" data-act="revealTo:' + it.id + ':' + Math.min(shown + 1, total) + '">逐条揭示 ' + shown + '/' + total + '</button>' +
+      '</div>' +
+      '<div class="rating">' +
+        '<button class="btn' + (m === 0 ? ' primary' : '') + '" data-act="rateSet:' + it.id + ':0">模糊</button>' +
+        '<button class="btn' + (m === 1 ? ' primary' : '') + '" data-act="rateSet:' + it.id + ':1">已掌握</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="foot">' +
+      '<button class="btn ghost" data-act="reciteStep:-1">← 上一张</button>' +
+      '<button class="btn ghost" data-act="view:notes">回到讲义</button>' +
+      '<button class="btn ghost" data-act="reciteStep:1">下一张 →</button>' +
+    '</div>' +
+  '</section>';
+}
+
+/* ================= 自测视图（选择题 + 简答题） ================= */
+function choiceHTML(){
+  let ok = 0, done = 0;
+  const rows = CHOICE.map((c, i) => {
+    const pick = db.qa['c' + i];
+    const answered = pick !== undefined;
+    if (answered) { done++; if (pick === c.a) ok++; }
+    const opts = c.o.map((o, j) => {
+      let cls = 'opt';
+      if (answered) { if (j === c.a) cls += ' ok'; else if (j === pick) cls += ' bad'; }
+      return '<button class="' + cls + '" data-act="choose:' + i + ':' + j + '">' +
+        '<b>' + 'ABCD'[j] + '</b><span>' + o + '</span></button>';
+    }).join('');
+    return '<div class="quizItem">' +
+      '<div class="qHead"><em>' + pad(i + 1) + '</em><span>' + c.q + '</span></div>' +
+      '<div class="options">' + opts + '</div>' +
+      (answered ? '<div class="why"><b class="' + (pick === c.a ? 'ok' : 'bad') + '">' +
+        (pick === c.a ? '✔ 正确，答案 ' + 'ABCD'[c.a] : '✘ 你选 ' + 'ABCD'[pick] + '，正确答案 ' + 'ABCD'[c.a]) +
+        '</b>　' + c.why + '</div>' : '') +
+    '</div>';
+  }).join('');
+  const score = '<div class="toolbar"><div class="chip active">共 ' + CHOICE.length + ' 题</div>' +
+    '<div class="chip">已答 ' + done + '</div><div class="chip">答对 ' + ok + '</div>' +
+    (done ? '<div class="chip">正确率 ' + Math.round(ok / done * 100) + '%</div>' : '') +
+    '<div class="right"><button class="btn ghost" data-act="quizReset">清空作答</button></div></div>';
+  return score + '<section class="paper quiz">' + rows + '</section>';
+}
+function shortHTML(){
+  const items = ITEMS.filter(it => it.tags.includes('简答'));
+  const rows = items.map(it => {
+    const q = it.t.replace(/^简答\s*\d+：/, '');
+    const open = !!db.sr[it.id];
+    const body = open
+      ? '<div class="lines" style="margin-top:12px">' +
+          itemBlocks(it).map(b => b.kind === 'line'
+            ? '<div class="line"><i>' + pad(b.n) + '</i><span>' + b.body + '</span></div>' : b.html).join('') +
+        '</div>'
+      : '';
+    return '<div class="quizItem">' +
+      '<div class="qHead"><em>' + it.id + '</em><span>' + q + '</span></div>' +
+      '<div class="optRow">' +
+        '<button class="btn" data-act="shortReveal:' + it.id + '">' +
+          (open ? '收起点要' : '写好了，看参考答案要点') + '</button>' +
+        '<button class="btn ghost" data-act="jump:' + it.id + '">在讲义中查看这一条</button>' +
+      '</div>' + body + '</div>';
+  }).join('');
+  return '<div class="toolbar"><div class="chip active">简答 ' + items.length + ' 题</div>' +
+    '<div class="chip">先合上书在纸上写要点，再对照</div>' +
+    '<div class="right"><button class="btn ghost" data-act="shortAll">全部收起</button></div></div>' +
+    '<section class="paper quiz">' + rows + '</section>';
+}
+function quizView(){
+  const tab = db.quizTab || 'choice';
+  const tabs = '<div class="viewTabs">' +
+    '<button data-act="quizTab:choice" class="' + (tab === 'choice' ? 'sel' : '') + '">选择题（单选）</button>' +
+    '<button data-act="quizTab:short" class="' + (tab === 'short' ? 'sel' : '') + '">简答题（默写）</button></div>';
+  return '<section class="hero"><small>项目管理研习录　/　自测</small>' +
+      '<h1>' + (tab === 'choice' ? '选择题 · 一边做一边回扣条文' : '简答题 · 11 题默写要点') + '</h1>' +
+      '<p class="sub">' + (tab === 'choice'
+        ? '单选，点选项立即判分并给出解析与课件出处；错题回到对应条目再看一遍。'
+        : '每题先自己写 ①②③ 要点，再展开参考答案；答案与讲义条目一一对应。') + '</p>' +
+    '</section>' + tabs + (tab === 'choice' ? choiceHTML() : shortHTML());
+}
+
+/* ================= 渲染与事件 ================= */
+function render(){
+  document.getElementById('nav').innerHTML = VIEWS.map(v =>
+    '<button data-act="view:' + v.k + '" class="' + (db.view === v.k ? 'on' : '') + '">' + v.label + '</button>').join('');
+  const app = document.getElementById('app');
+  app.innerHTML = db.view === 'notes' ? notesView() : db.view === 'recite' ? reciteView() : quizView();
+}
+
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const [act, a, b] = el.dataset.act.split(':');
+  const scroll = window.scrollY;
+
+  if (act === 'view') { db.view = a; db.qi = 0; if (a !== 'recite') db.filter = db.filter || 'all'; save(); render(); window.scrollTo(0, 0); return; }
+  if (act === 'print') { window.print(); return; }
+  if (act === 'ch') {
+    db.ch = a; db.term = ''; document.getElementById('q').value = '';
+    db.view = 'notes'; db.qi = 0; save(); render(); window.scrollTo(0, 0); return;
+  }
+  if (act === 'filter') { db.filter = a; db.qi = 0; save(); render(); window.scrollTo(0, scroll); return; }
+  if (act === 'jump') {
+    const it = BYID[a]; if (!it) return;
+    db.ch = it.ch.id; db.view = 'notes'; db.filter = 'all'; db.term = '';
+    document.getElementById('q').value = ''; save(); render();
+    const node = document.getElementById('n' + a);
+    if (node) node.scrollIntoView({behavior:'smooth', block:'start'});
+    return;
+  }
+  if (act === 'recite') {
+    const it = BYID[a]; if (!it) return;
+    db.qi = Math.max(0, listFor().findIndex(x => x.id === a));
+    db.view = 'recite'; save(); render(); window.scrollTo(0, 0); return;
+  }
+  if (act === 'reciteStep') {
+    const n = Number(a), list = listFor();
+    if (list.length) db.qi = (db.qi + n + list.length) % list.length;
+    save(); render(); window.scrollTo(0, 0); return;
+  }
+  if (act === 'mask') {
+    const k = el.dataset.k, n = el.dataset.n;
+    db.mask[k] = !db.mask[k];
+    const span = el.querySelector('span');
+    if (db.mask[k]) { span.textContent = '点击揭示第 ' + n + ' 条'; el.classList.add('masked'); }
+    else { span.innerHTML = LINEHTML[k]; el.classList.remove('masked'); }
+    save(); return;
+  }
+  if (act === 'maskItem') {
+    const it = BYID[a]; if (!it) return;
+    const keys = itemBlocks(it).filter(x => x.kind === 'line').map(x => x.key);
+    const allMasked = keys.every(k => db.mask[k]);
+    keys.forEach(k => { db.mask[k] = !allMasked; });
+    save(); render(); window.scrollTo(0, scroll); return;
+  }
+  if (act === 'maskAll') {
+    ITEMS.forEach(it => itemBlocks(it).forEach(x => { if (x.kind === 'line') db.mask[x.key] = true; }));
+    save(); render(); window.scrollTo(0, scroll); return;
+  }
+  if (act === 'showAll') { db.mask = {}; save(); render(); window.scrollTo(0, scroll); return; }
+  if (act === 'hint') { db.hint = !db.hint; save(); render(); window.scrollTo(0, 0); return; }
+  if (act === 'revealAll') { const it = BYID[a]; db.rv[a] = itemBlocks(it).length; save(); render(); return; }
+  if (act === 'revealTo') {
+    const it = BYID[a], n = Number(b);
+    const total = itemBlocks(it).length;
+    db.rv[a] = Math.min(Math.max(n, db.rv[a] || 0), total);
+    save(); render(); return;
+  }
+  if (act === 'rateSet') { db.m[a] = Number(b); save(); render(); return; }
+  if (act === 'choose') { db.qa['c' + a] = Number(b); save(); render(); window.scrollTo(0, scroll); return; }
+  if (act === 'quizTab') { db.quizTab = a; save(); render(); window.scrollTo(0, 0); return; }
+  if (act === 'shortReveal') { db.sr[a] = !db.sr[a]; save(); render(); window.scrollTo(0, scroll); return; }
+  if (act === 'shortAll') { db.sr = {}; save(); render(); window.scrollTo(0, scroll); return; }
+  if (act === 'quizReset') { db.qa = {}; save(); render(); window.scrollTo(0, scroll); return; }
+});
+
+document.addEventListener('change', e => {
+  const sel = e.target.closest('[data-rate]');
+  if (!sel) return;
+  const id = sel.dataset.rate, v = Number(sel.value);
+  if (v < 0) delete db.m[id]; else db.m[id] = v;
+  save();
+  const scroll = window.scrollY;
+  render();
+  window.scrollTo(0, scroll);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (db.view === 'recite') {
+    if (e.key === 'ArrowRight') { e.preventDefault(); document.querySelector('[data-act="reciteStep:1"]').click(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); document.querySelector('[data-act="reciteStep:-1"]').click(); }
+    if (e.key === ' ') { e.preventDefault(); document.querySelector('.reveal .primary').click(); }
+    if (e.key === 'h') { document.querySelector('[data-act="hint"]').click(); }
+  }
+});
+
+const searchBox = document.getElementById('q');
+searchBox.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    db.term = searchBox.value; db.view = 'notes'; save(); render(); window.scrollTo(0, 0);
+  }
+  if (e.key === 'Escape') {
+    searchBox.value = ''; db.term = ''; db.view = 'notes'; save(); render(); window.scrollTo(0, 0);
+  }
+});
+let timer = null;
+document.getElementById('q').addEventListener('input', e => {
+  clearTimeout(timer);
+  const v = e.target.value;
+  timer = setTimeout(() => {
+    db.term = v; db.view = 'notes'; save();
+    const scroll = window.scrollY;
+    render();
+    if (!v) window.scrollTo(0, 0);
+  }, 160);
+});
+
+render();
+</script>
+</body>
+</html>

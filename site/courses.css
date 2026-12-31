@@ -1,0 +1,24 @@
+.top .brand { display:flex; align-items:center }
+.brand .switch-course, .brand .course-home {
+  padding:0; font:inherit; letter-spacing:inherit; background:none;
+}
+.switch-course { position:relative }
+.switch-course::after {
+  content:""; position:absolute; bottom:1px; right:1px;
+  border:4px solid transparent; border-top-color:white;
+  filter:drop-shadow(0 1px 2px #0009);
+}
+#courses {
+  inset:60px auto auto max(4vw, (100vw - 1340px)/2);
+  margin:0; padding:6px; background:var(--paper);
+  border:1px solid var(--line); border-radius:12px;
+  box-shadow:0 8px 28px #16213122;
+}
+#courses a {
+  display:flex; align-items:center; justify-content:space-between;
+  width:200px; padding:11px 14px; border-radius:8px;
+  font:600 16px/1.5 var(--serif); color:var(--dark); text-decoration:none;
+}
+#courses a:hover, #courses [aria-current] { background:var(--rose); color:var(--red) }
+#courses [aria-current]::after { content:"✓" }
+@media print { #courses { display:none } }

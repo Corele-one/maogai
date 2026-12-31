@@ -148,9 +148,9 @@ function render(reset = false, target) {
   if (db.page !== 4) closeReadingMap();
   modal.close();
   $("header").innerHTML =
-    '<div class="top"><button class="brand" data-action="nav:0"><b>' +
+    '<div class="top"><div class="brand"><button class="switch-course" popovertarget="courses" aria-label="切换复习资料" title="切换复习资料"><b>' +
     icon("book") +
-    "</b>毛概研习录</button><nav>" +
+    "</b></button><button class=course-home data-action=nav:0>毛概研习录</button></div><nav>" +
     join(
       labels.map((l, i) =>
         btn(
